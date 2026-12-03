@@ -8,6 +8,7 @@ import ElevationExplorer from './ElevationExplorer'
 import HabitatCards from './HabitatCards'
 import HighlightedParagraph from './HighlightedParagraph'
 import LandElevationDiagram from './LandElevationDiagram'
+import LocationCards from './LocationCards'
 import MapLegendRow from './MapLegendRow'
 import ScenarioChip, { chipWidth } from './ScenarioChip'
 import SectionBanner from './SectionBanner'
@@ -162,7 +163,10 @@ export default function StoryChapter({
             onSelectHabitat={onSelectHabitat}
           />
         )}
-        {chapter.highlights && !highlightsAsCards && (
+        {chapter.highlights && chapter.highlightsLayout === 'locationCards' && (
+          <LocationCards highlights={chapter.highlights} renderText={renderText} />
+        )}
+        {chapter.highlights && !highlightsAsCards && !chapter.highlightsLayout && (
           <Box
             component="aside"
             aria-label={`${chapter.title} interactive map layers`}

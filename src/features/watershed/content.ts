@@ -1,6 +1,6 @@
 // Copy for the upstream habitat restoration page, condensed from a Bay-Delta Science
 // Conference talk (September 29, 2026) and the NGW Upland Restoration Scenario Outcomes
-// workbook (v4).
+// workbook (v4). In the prose, `**…**` is set in bold and `[[…]]` in brick red.
 import type { Landscape, WatershedOutcomeMetric } from './types'
 import { scenarioName } from '@/content/names'
 
@@ -13,7 +13,7 @@ export const hero = {
 
 export const involve = [
   'New Green Watershed pairs restoration inside the Delta with restoration in the upper watershed. Upstream habitat restoration focuses on three landscapes: montane forests, wet meadows, and floodplains.',
-  'Restoration benefits are measured across five types: hydrology, ecology, eco-cultural, carbon and water quality.',
+  'Restoration benefits are measured across five types: **hydrology, ecology, eco-cultural, carbon and water quality**.',
 ]
 
 export const estimationIntro =
@@ -174,16 +174,7 @@ export const landscapeMethods: LandscapeMethod[] = [
 ]
 
 export const scenariosIntro =
-  'We created a set of sub-scenarios to show how different amounts of restoration (level of effort and investment), as well as prioritizing specific habitats over others, affect the projected level of benefits. These nine scenarios are shown in a three-by-three matrix. The scenarios vary on the vertical axis by how much habitat area is restored, from minimal to maximal. The scenarios vary on the horizontal axis by which landscape is prioritized for restoration: forests, meadows, or floodplains.'
-
-export const scenarioReadingExample = {
-  title: 'How to read one scenario',
-  paragraphs: [
-    'In each chart, the white square is 100% of each landscape’s restorable area today.',
-    'The Minimal restoration scenario that prioritizes forest restoration includes restoration of 12% of existing forested area, 10% of existing meadow area, and creation of additional floodplain habitat equal to 10% of existing restoration opportunities. That represents about 1.4 million forest acres, 11,600 meadow acres and 6,360 floodplain acres.',
-    'The other eight scenarios use the same three measures with different restoration levels and priorities.',
-  ],
-}
+  'We created a set of sub-scenarios to show [[how different amounts of restoration]] (level of effort and investment), as well as [[prioritizing specific habitats]] over others, affect the projected level of benefits. The nine scenarios are grouped by how much habitat area is restored: minimal, medium or maximum. Within each group, each bar is one scenario prioritizing forests, meadows or floodplains, and shows the acres it restores in all three landscapes. Pick a landscape to see its acres alone, here and on the map.'
 
 export const changesIntro =
   'All of the sub-scenarios would create restored habitats and a wide range of regenerative benefits and increased resiliency to climate change impacts, with those benefits increasing with increased effort, and with the types of benefits achieved varying based on which habitats are prioritized.'
@@ -230,18 +221,41 @@ export const landCoverTakeaways = [
   'The modeled decrease in forest cover represents deliberate thinning and managed fire over 50 years, not unplanned habitat loss.',
 ]
 
-export const uncertainties = [
+export const uncertainties: Array<{
+  title: string
+  body: string
+  landscape: Landscape
+  photo: { image: string; alt: string; credit: string }
+}> = [
   {
     title: 'Climate variability',
     body: 'How will climate change affect the links between forest restoration, snowpack, evapotranspiration and runoff?',
+    landscape: 'forests',
+    photo: {
+      image: '/images/habitats/stanislaus-forest.webp',
+      alt: 'Aerial view of conifer forest along a river in the Stanislaus River watershed',
+      credit: 'California Department of Water Resources',
+    },
   },
   {
     title: 'Meadow hydrology',
     body: 'What are the long-term effects of meadow restoration on meadow hydrology, including the timing and volume of streamflow?',
+    landscape: 'meadows',
+    photo: {
+      image: '/images/habitats/thompson-meadow.webp',
+      alt: 'A restored mountain meadow of grasses and wildflowers ringed by pines at Thompson Meadow',
+      credit: 'California Department of Water Resources',
+    },
   },
   {
     title: 'Flood attenuation',
     body: 'How do the local benefits of levee setbacks scale up to watershed-level flood risk, especially in the Delta?',
+    landscape: 'floodplains',
+    photo: {
+      image: '/images/habitats/grizzly-slough-floodplain.webp',
+      alt: 'Aerial view of a channel winding across the reconnected Grizzly Slough floodplain beside the Cosumnes River',
+      credit: 'Xavier Mascareñas / California Department of Water Resources',
+    },
   },
 ]
 

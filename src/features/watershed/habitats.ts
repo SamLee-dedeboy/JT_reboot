@@ -16,38 +16,26 @@ export const LEVEL_LABELS: Record<RestorationLevel, string> = {
 
 export const HABITAT_META: Record<
   Landscape,
-  { label: string; priority: PriorityLandscape; baseColor: string; shadeRange: [string, string] }
+  { label: string; priority: PriorityLandscape; baseColor: string }
 > = {
   forests: {
     label: 'Forests',
     priority: 'forest',
     baseColor: chart.watershed.habitat.forests.base,
-    shadeRange: [chart.watershed.habitat.forests.light, chart.watershed.habitat.forests.base],
   },
   meadows: {
     label: 'Meadows',
     priority: 'meadow',
     baseColor: chart.watershed.habitat.meadows.base,
-    shadeRange: [chart.watershed.habitat.meadows.light, chart.watershed.habitat.meadows.base],
   },
   floodplains: {
     label: 'Floodplains',
     priority: 'floodplain',
     baseColor: chart.watershed.habitat.floodplains.base,
-    shadeRange: [
-      chart.watershed.habitat.floodplains.light,
-      chart.watershed.habitat.floodplains.base,
-    ],
   },
 }
 
 export const landscapeOf = (priority: PriorityLandscape): Landscape => `${priority}s`
-
-/** A prioritized landscape's color, lighter for minimal and full for maximum restoration. */
-export function levelShade(priority: PriorityLandscape, level: RestorationLevel) {
-  const [light, full] = HABITAT_META[landscapeOf(priority)].shadeRange
-  return d3.interpolateRgb(light, full)(RESTORATION_LEVELS.indexOf(level) / 2)
-}
 
 export const formatNumber = (value: number) => d3.format(',.0f')(value)
 

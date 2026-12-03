@@ -1,7 +1,9 @@
 // The cards a click opens: a cell's numbers (a lookup), and a score's definition
 // (an explainer, beside its row's name).
-import { Box, Popover, Stack, Typography, useTheme } from '@mui/material'
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
+import { Box, Link as MuiLink, Popover, Stack, Typography, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { jtSpacing, ranking } from '@/theme'
 import { TEAMS, cellFill, roundScore } from '../../model/teams'
 import type { TeamKey } from '../../model/teams'
@@ -118,6 +120,9 @@ function Chip({ label, color }: { label: string; color?: string }) {
   )
 }
 
+/** Teams whose scores leave out New Green Watershed's upstream restoration. */
+const UPSTREAM_TEAMS: TeamKey[] = ['ecology', 'ecoCultural']
+
 /**
  * A cell's card, opened beside it. The scenario titles it, under the measure, with the
  * place, time period and conditions it is read under in one quiet line. A score sits
@@ -171,6 +176,8 @@ export function CellCard({ inspect, onClose }: { inspect: Inspect | null; onClos
   const hasTakeaway = score && node.level === 'team'
   const takeaway =
     levelTakeaway ?? (hasTakeaway ? scenarioTakeaway(node.team, point.scenario) : undefined)
+  // The upper watershed's restoration sits outside these teams' Delta metrics: point to it.
+  const upstream = point.scenario === 'ngw' && UPSTREAM_TEAMS.includes(node.team)
   const context = [
     ...(level !== undefined ? [UI.ngwLevels[level]] : []),
     place,
@@ -299,6 +306,24 @@ export function CellCard({ inspect, onClose }: { inspect: Inspect | null; onClos
               {UI.takeawayForthcoming}
             </Typography>
           ))}
+        {upstream && (
+          <MuiLink
+            component={Link}
+            to="/pages/watershed"
+            variant="body2"
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.5,
+              alignSelf: 'flex-start',
+              pt: 1.5,
+              color: 'primary.main',
+            }}
+          >
+            {UI.upstreamLink}
+            <ArrowForwardRoundedIcon fontSize="small" />
+          </MuiLink>
+        )}
       </Stack>
     </Popover>
   )

@@ -202,6 +202,8 @@ export const UI = {
   difference: 'Difference',
   takeaway: 'Criterion takeaway',
   takeawayForthcoming: 'The criterion takeaway for this scenario: forthcoming.',
+  /** On a New Green Watershed cell for a team whose score leaves out the upper watershed. */
+  upstreamLink: 'Upstream Watershed Restoration',
   /** Under the scenario's name in a score's card, so a 0 reads as a comparison. */
   scoredAgainst: (baseline: string) => `Scored −5 to +5, with ${baseline} at 0`,
   currentConditions: 'Current conditions',

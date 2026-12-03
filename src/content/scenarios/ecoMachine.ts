@@ -20,6 +20,7 @@ export const ecoMachine: ScenarioContent = {
     {
       role: 'design',
       title: 'Two locations for multi-benefit restoration',
+      highlightsLayout: 'locationCards',
       paragraphs: [
         'Eco Machine explores restoration on Suisun Marsh and Franks Tract, two locations where changes to the landscape could influence tidal movement and salinity intrusion. Each location offers a different approach to managing salinity while supporting habitat restoration, recreation, and community use.',
       ],
@@ -29,7 +30,11 @@ export const ecoMachine: ScenarioContent = {
           summary:
             'By restoring tidal connections in Suisun Marsh, tidal energy is directed more toward Suisun Marsh, rather than farther inland and into the central Delta. The scenario examines whether this marsh conversion (from managed wetlands to tidal wetlands) could reduce salinity intrusion while expanding marsh habitat and access to the landscape.',
           paragraphs: [],
-          mapSelectionKey: 'suisun-marsh',
+          photo: {
+            image: '/images/habitats/suisun-marsh.webp',
+            alt: 'Aerial view of Suisun Marsh: tule islands and channels threading open water below dry hills',
+            credit: 'California Department of Water Resources',
+          },
         },
         {
           title: 'Franks Tract: Reshaping water pathways',
@@ -39,7 +44,10 @@ export const ecoMachine: ScenarioContent = {
             'By building a set of landforms within the Tract, salty water would be mostly blocked from entering further into the Delta. These islands would be created by mounding up earth with the tract, primarily by dredging, which would also create deeper areas that are more navigable for boaters. The island masses would be built up to sea level to become tidal wetlands. These wetlands would be shaped and arranged in the center of the tract to preserve open water areas near adjacent homes on Bethel Island, and to create new recreational features (such as beaches and sheltered coves) while also diversifying and creating new habitat for a range of aquatic and terrestrial species.',
             'The scenario draws on Franks Tract Futures, a 2019–2020 public planning effort that brought together communities and experts to develop a multi-benefit restoration design.',
           ],
-          mapSelectionKey: 'franks-tract',
+          photo: {
+            image: '/images/habitats/franks-tract.webp',
+            alt: 'Aerial view of Franks Tract, open water dotted with remnant levee islands, homes and marinas along its edge',
+          },
         },
       ],
     },

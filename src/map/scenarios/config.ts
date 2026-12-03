@@ -22,6 +22,15 @@ export interface MapAnnotations {
   }>
 }
 
+export interface AreaLabel {
+  text: string
+  /** The selection the label belongs to: it dims while another is shown. */
+  selectionKey: string
+  coordinates: [number, number]
+  /** A line down to the area, for a chip set above an area too small to hold it. */
+  leader?: number
+}
+
 export interface Config {
   interactive: boolean
   initialViewState: {
@@ -38,6 +47,10 @@ export interface Config {
   /** Space kept free at the top of the view, for features that would sit under the legend. */
   legendClearance?: number
   annotations?: MapAnnotations
+  /** Names areas on the map in chips that show with their layers, in place of a key. */
+  areaLabels?: AreaLabel[]
+  /** Leaves the key off the map, where the map names its features itself. */
+  hideLegend?: boolean
   /** Replaces the scenario narration basemap. */
   mapStyleUrl?: string
   /** Shows this frame of the home hero's salinity data under the scenario layers. */
@@ -75,6 +88,8 @@ export interface SourceConfig {
   preserveLineWidthOnSelection?: boolean
   /** Keeps the layer's own line color when selected instead of switching to the highlight. */
   keepLineColorOnSelection?: boolean
+  /** Keeps the layer's own fill color when selected; selection only dims the other sources. */
+  keepFillColorOnSelection?: boolean
   /**
    * Each layer carries its own `metadata.selectionKey`. All of them draw; selecting one
    * highlights it by dimming the others, such as an upstream landscape's "Highlight".
@@ -91,18 +106,24 @@ export interface SourceConfig {
   }
 }
 
+// Both restorations draw as New Green Watershed draws its tidal wetlands, outlined in white;
+// chips on the map (areaLabels) name them, so the map needs no key.
+const ecoMachineColor = map.scenarios.newGreenWatershedHabitats.tidal
+
 const ecoMachineLocationsLegend = {
   title: 'Restoration locations',
   items: [
     {
       label: 'Suisun Marsh',
       selectionKey: 'suisun-marsh',
-      pattern: 'dots' as const,
+      kind: 'fill' as const,
+      color: ecoMachineColor,
     },
     {
       label: 'Franks Tract',
       selectionKey: 'franks-tract',
-      pattern: 'diagonal' as const,
+      kind: 'fill' as const,
+      color: ecoMachineColor,
     },
   ],
 }
@@ -111,7 +132,6 @@ function createEcoMachineLocation(
   id: string,
   regionId: 'suisun_marsh' | 'franks_tract',
   selectionKey: 'suisun-marsh' | 'franks-tract',
-  pattern: ScenarioPattern,
   legend?: SourceConfig['legend'],
 ): SourceConfig {
   return {
@@ -120,6 +140,9 @@ function createEcoMachineLocation(
     data: assetUrl('/data/geospatial-assets/shared/region-of-interest.geojson'),
     activation: 'adaptation',
     selectionKey,
+    keepFillColorOnSelection: true,
+    keepLineColorOnSelection: true,
+    preserveLineWidthOnSelection: true,
     legend,
     layers: [
       {
@@ -128,30 +151,20 @@ function createEcoMachineLocation(
         source: id,
         filter: ['==', ['get', 'region_id'], regionId],
         paint: {
-          'fill-color': map.scenarios.cartography.mutedFeature,
-          'fill-opacity': 0.42,
-          'fill-outline-color': map.scenarios.cartography.outline,
+          'fill-color': ecoMachineColor,
+          'fill-opacity': 0.5,
+          'fill-antialias': true,
         },
       },
       {
-        id: `${id}-pattern`,
-        type: 'fill',
-        source: id,
-        filter: ['==', ['get', 'region_id'], regionId],
-        paint: {
-          'fill-pattern': scenarioPatternIds[pattern],
-          'fill-opacity': 0.72,
-        },
-      },
-      {
-        id: `${id}-line`,
+        id: `${id}-outline`,
         type: 'line',
         source: id,
         filter: ['==', ['get', 'region_id'], regionId],
         paint: {
-          'line-color': map.scenarios.cartography.feature,
-          'line-opacity': 0.95,
-          'line-width': 2,
+          'line-color': map.boundaries.watershedRegion,
+          'line-opacity': 0.9,
+          'line-width': 1.5,
         },
       },
     ],
@@ -162,7 +175,6 @@ const ecoMachineSuisunMarsh = createEcoMachineLocation(
   'scenario-eco-machine-suisun-marsh',
   'suisun_marsh',
   'suisun-marsh',
-  'dots',
   ecoMachineLocationsLegend,
 )
 
@@ -170,7 +182,6 @@ const ecoMachineFranksTract = createEcoMachineLocation(
   'scenario-eco-machine-franks-tract',
   'franks_tract',
   'franks-tract',
-  'diagonal',
 )
 
 interface ScenarioAssetOptions {
@@ -1095,6 +1106,16 @@ export const configBySlug: Record<string, Config> = {
     interactive: true,
     showNavigationControl: true,
     bounds: { delta: STORY_BOUNDS.ecoMachine },
+    hideLegend: true,
+    areaLabels: [
+      { text: 'Suisun Marsh', selectionKey: 'suisun-marsh', coordinates: [-122.0, 38.13] },
+      {
+        text: 'Franks Tract',
+        selectionKey: 'franks-tract',
+        coordinates: [-121.617, 38.04],
+        leader: 48,
+      },
+    ],
   },
   'bolster-and-fortify': {
     ...defaultConfig,

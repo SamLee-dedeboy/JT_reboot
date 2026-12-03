@@ -16,15 +16,24 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
   useTheme,
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { FloodplainTileIcon, Footer, Navbar, NumberedHeading, PageHero, NavRail } from '@/ui'
-import { borderedPanelSx } from '@/ui/surfaceStyles'
+import {
+  FloodplainTileIcon,
+  Footer,
+  Navbar,
+  NumberedHeading,
+  PageHero,
+  NavRail,
+  SectionBar,
+} from '@/ui'
+import { assetUrl } from '@/utils/baseUrl'
 import { jtSpacing, navigation } from '@/theme'
-import ChangeRangeChart, { RestorationLevelLegend } from './ChangeRangeChart'
+import ChangeRangeChart from './ChangeRangeChart'
 import {
   changesIntro,
   estimationIntro,
@@ -34,7 +43,6 @@ import {
   landCoverTakeaways,
   landscapeMethods,
   outcomeGroups,
-  scenarioReadingExample,
   scenariosIntro,
   sources,
   uncertainties,
@@ -51,6 +59,8 @@ import {
   type ScenarioKey,
 } from './scenarioFocus'
 import type { Landscape } from './types'
+import WatershedMap from './WatershedMap'
+import WatershedMapDialog from './WatershedMapDialog'
 
 /** Sections listed in the page rail; ids match the section elements below. */
 const pageSections = [
@@ -62,12 +72,23 @@ const pageSections = [
   { id: 'sources', label: 'Sources' },
 ]
 
-/** Clears the sticky navbar when a section is scrolled to. */
+/** Clears the sticky navbar, and below xl the section tabs, when a section is scrolled to. */
 const sectionSx = { scrollMarginTop: 150 } as const
+/** Prose that spans the full content width keeps a readable line length. */
+const MEASURE = '72ch'
 
 export default function UpstreamRestorationPage() {
-  const accent = useTheme().palette.primary.main
+  const theme = useTheme()
+  const accent = theme.palette.primary.main
+  // As on the scenario stories: the section rail from xl up, the section bar from md to xl; the
+  // habitat map is a sticky column from lg up and opens full screen below lg.
+  const isMdUp = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })
+  const isLgUp = useMediaQuery(theme.breakpoints.up('lg'), { noSsr: true })
+  const isXlUp = useMediaQuery(theme.breakpoints.up('xl'), { noSsr: true })
+  const [mapOpen, setMapOpen] = useState(false)
   const [landscape, setLandscape] = useState<Landscape>('forests')
+  /** The landscape picked out on the acreage chart and the habitat map, or null for all three. */
+  const [mapLandscape, setMapLandscape] = useState<Landscape | null>(null)
 
   return (
     <>
@@ -98,71 +119,66 @@ export default function UpstreamRestorationPage() {
             </Button>
           </Box>
         </PageHero>
+        {isMdUp && !isXlUp && <SectionBar sections={pageSections} sticky />}
 
-        {/* Hybrid-width frame: readable prose and wide chart sections share one page. */}
+        {/* The story pages' frame: the section rail joins the columns from xl up. */}
         <Container
           maxWidth={false}
           sx={{
-            width: jtSpacing.layout.hybrid.width,
-            px: 0,
-            pb: jtSpacing.section.xl,
+            width: { xs: 1, sm: '90dvw' },
+            px: { xs: jtSpacing.component.md, sm: 0 },
+            py: { xs: jtSpacing.section.lg, md: jtSpacing.section.xl },
             display: 'grid',
-            gridTemplateColumns: {
-              xs: '1fr',
-              lg: `${navigation.railColumn} minmax(0, 1fr) minmax(360px, .92fr)`,
-            },
-            gap: { xs: jtSpacing.gap.xl, lg: jtSpacing.section.md },
+            gridTemplateColumns: { xs: '1fr', xl: `${navigation.railColumn} minmax(0, 1fr)` },
+            gap: jtSpacing.section.md,
             alignItems: 'start',
           }}
         >
-          <NavRail variant="page" items={pageSections} ariaLabel="Upstream restoration sections" />
+          {isXlUp && (
+            <NavRail
+              variant="page"
+              items={pageSections}
+              ariaLabel="Upstream restoration sections"
+            />
+          )}
 
-          <Stack
-            spacing={jtSpacing.section.xl}
-            sx={{
-              minWidth: 0,
-              gridColumn: { lg: '2 / -1' },
-              p: { xs: jtSpacing.component.lg, md: jtSpacing.component.xl },
-            }}
-          >
-            <InvolveSection accent={accent} />
+          <Stack spacing={jtSpacing.section.xl} sx={{ minWidth: 0 }}>
+            {/* From lg up the opening sections sit beside the habitat map, which stays pinned. */}
             <Box
-              component="section"
-              id="scenarios"
-              aria-labelledby="scenarios-title"
-              sx={sectionSx}
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) minmax(320px, .9fr)' },
+                gap: jtSpacing.section.md,
+                alignItems: 'start',
+              }}
             >
-              <NumberedHeading
-                variant="h3"
-                title="What are the nine watershed restoration sub-scenarios?"
-                id="scenarios-title"
-                accent={accent}
-              />
-              <Typography variant="body1" sx={{ color: 'base.100' }}>
-                <HabitatInlineText text={scenariosIntro} />
-              </Typography>
-              <Box
-                sx={{
-                  ...borderedPanelSx,
-                  mt: jtSpacing.gap.lg,
-                  borderLeft: 3,
-                  borderLeftColor: accent,
-                }}
-              >
-                <Typography variant="h5" component="h3">
-                  {scenarioReadingExample.title}
-                </Typography>
-                <Stack spacing={jtSpacing.gap.xs} sx={{ mt: jtSpacing.gap.xs }}>
-                  {scenarioReadingExample.paragraphs.map((paragraph) => (
-                    <Typography key={paragraph} variant="body2" sx={{ color: 'base.100' }}>
-                      {paragraph}
-                    </Typography>
-                  ))}
-                </Stack>
-              </Box>
-              <Box sx={{ mt: jtSpacing.gap.lg }}>
-                <ScenarioMatrix />
-              </Box>
+              <Stack spacing={jtSpacing.section.xl} sx={{ minWidth: 0 }}>
+                <InvolveSection accent={accent} />
+                <Box
+                  component="section"
+                  id="scenarios"
+                  aria-labelledby="scenarios-title"
+                  sx={sectionSx}
+                >
+                  <NumberedHeading
+                    variant="h3"
+                    title="What are the nine watershed restoration sub-scenarios?"
+                    id="scenarios-title"
+                    accent={accent}
+                  />
+                  <Typography variant="body1" sx={{ color: 'base.100' }}>
+                    <HabitatInlineText text={scenariosIntro} />
+                  </Typography>
+                  <Box sx={{ mt: jtSpacing.gap.lg }}>
+                    <ScenarioMatrix
+                      landscape={mapLandscape}
+                      onLandscapeChange={setMapLandscape}
+                      onShowMap={isLgUp ? undefined : () => setMapOpen(true)}
+                    />
+                  </Box>
+                </Box>
+              </Stack>
+              {isLgUp && <WatershedMap highlighted={mapLandscape} />}
             </Box>
             <ChangesSection accent={accent} />
             <EstimatedSection
@@ -200,6 +216,14 @@ export default function UpstreamRestorationPage() {
         </Container>
       </Box>
       <Footer />
+      {!isLgUp && (
+        <WatershedMapDialog
+          open={mapOpen}
+          onClose={() => setMapOpen(false)}
+          landscape={mapLandscape}
+          onLandscapeChange={setMapLandscape}
+        />
+      )}
     </>
   )
 }
@@ -225,8 +249,29 @@ function InvolveSection({ accent }: { accent: string }) {
 }
 
 const habitatTermPattern = /(montane forests|wet meadows|floodplains|forests|meadows)/gi
+/** The prose's inline markup: `**bold**` and `[[brick red]]`. */
+const markupPattern = /(\*\*[^*]+\*\*|\[\[[^\]]+\]\])/g
 
+/** Prose with its markup applied and the landscapes' names in their colors. */
 function HabitatInlineText({ text }: { text: string }) {
+  return text.split(markupPattern).map((part, index) => {
+    if (part.startsWith('**'))
+      return (
+        <Box component="strong" key={index} sx={{ fontWeight: 700, color: 'common.white' }}>
+          {part.slice(2, -2)}
+        </Box>
+      )
+    if (part.startsWith('[['))
+      return (
+        <Box component="span" key={index} sx={{ color: 'accent.brickText' }}>
+          {part.slice(2, -2)}
+        </Box>
+      )
+    return <HabitatNames key={index} text={part} />
+  })
+}
+
+function HabitatNames({ text }: { text: string }) {
   return text.split(habitatTermPattern).map((part, index) => {
     const normalized = part.toLowerCase()
     const landscape = normalized.includes('forest')
@@ -272,7 +317,7 @@ function EstimatedSection({
         id="estimated-title"
         accent={accent}
       />
-      <Typography variant="body1" sx={{ color: 'base.50' }}>
+      <Typography variant="body1" sx={{ color: 'base.50', maxWidth: MEASURE }}>
         {estimationIntro}
       </Typography>
 
@@ -358,107 +403,127 @@ function EstimatedSection({
         aria-label={method.title}
         sx={{ pt: jtSpacing.section.sm }}
       >
-        <Box sx={{ pb: jtSpacing.gap.lg, borderBottom: 1, borderColor: 'border.subtle' }}>
-          <Typography component="p" variant="navigationSubLabel" sx={{ color }}>
-            {lead.label}
-          </Typography>
-          <Typography
-            component="p"
-            variant="editorialEmphasis"
-            sx={{ maxWidth: '100ch', mt: 0.5, color: 'base.50' }}
+        {/* The strategies beside the per-acre metrics from lg up; stacked, a rule between them */}
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, .8fr) minmax(0, 1.2fr)' },
+            gap: { xs: jtSpacing.gap.lg, lg: jtSpacing.section.sm },
+            alignItems: 'start',
+          }}
+        >
+          <Box
+            sx={{
+              pb: { xs: jtSpacing.gap.lg, lg: 0 },
+              borderBottom: { xs: 1, lg: 0 },
+              borderColor: 'border.subtle',
+            }}
           >
-            {lead.value}
-          </Typography>
-          <Box component="dl" sx={{ m: 0, mt: jtSpacing.gap.sm }}>
-            {details.map((row, index) => (
-              <Box
-                key={row.label}
-                sx={{
-                  maxWidth: '100ch',
-                  mt: index ? jtSpacing.gap.xs : 0,
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', sm: '12em minmax(0, 1fr)' },
-                  alignItems: 'baseline',
-                }}
-              >
-                <Typography component="dt" variant="navigationSubLabel" sx={{ color: 'base.200' }}>
-                  {row.label}
-                </Typography>
-                <Typography component="dd" variant="body2" sx={{ m: 0, color: 'base.100' }}>
-                  {row.value}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-        </Box>
-
-        <Box sx={{ mt: jtSpacing.gap.lg }}>
-          <Box component="figure" sx={{ m: 0 }}>
-            <Typography
-              component="figcaption"
-              variant="navigationLabel"
-              sx={{ display: 'block', mb: jtSpacing.gap.sm }}
-            >
-              Per-acre metrics
+            <Typography component="p" variant="navigationSubLabel" sx={{ color }}>
+              {lead.label}
             </Typography>
-            <Box
-              sx={{ overflowX: 'auto', border: 1, borderColor: 'border.subtle', borderRadius: 1 }}
+            <Typography
+              component="p"
+              variant="editorialEmphasis"
+              sx={{ maxWidth: '100ch', mt: 0.5, color: 'base.50' }}
             >
-              <Table size="small">
-                <TableHead>
-                  <TableRow sx={{ bgcolor: alpha(color, 0.1) }}>
-                    {['Benefit', 'Range', 'Average'].map((column) => (
-                      <TableCell
-                        key={column}
-                        sx={{
-                          typography: 'chartTitle',
-                          color: 'base.50',
-                          whiteSpace: 'nowrap',
-                          borderBottom: 2,
-                          borderBottomColor: color,
-                        }}
-                      >
-                        {column}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {method.metrics.map((row) => (
-                    <TableRow
-                      key={row.benefit}
-                      sx={{
-                        '&:nth-of-type(even)': { bgcolor: 'translucent.100' },
-                        '&:last-of-type td': { borderBottom: 0 },
-                      }}
-                    >
-                      {[row.benefit, row.range, row.average ?? '—'].map((cell, index) => (
+              {lead.value}
+            </Typography>
+            <Box component="dl" sx={{ m: 0, mt: jtSpacing.gap.sm }}>
+              {details.map((row, index) => (
+                <Box
+                  key={row.label}
+                  sx={{
+                    maxWidth: '100ch',
+                    mt: index ? jtSpacing.gap.xs : 0,
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', sm: '12em minmax(0, 1fr)' },
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <Typography
+                    component="dt"
+                    variant="navigationSubLabel"
+                    sx={{ color: 'base.200' }}
+                  >
+                    {row.label}
+                  </Typography>
+                  <Typography component="dd" variant="body2" sx={{ m: 0, color: 'base.100' }}>
+                    {row.value}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+
+          <Box>
+            <Box component="figure" sx={{ m: 0 }}>
+              <Typography
+                component="figcaption"
+                variant="navigationLabel"
+                sx={{ display: 'block', mb: jtSpacing.gap.sm }}
+              >
+                Per-acre metrics
+              </Typography>
+              <Box
+                sx={{ overflowX: 'auto', border: 1, borderColor: 'border.subtle', borderRadius: 1 }}
+              >
+                <Table size="small">
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: alpha(color, 0.1) }}>
+                      {['Benefit', 'Range', 'Average'].map((column) => (
                         <TableCell
-                          key={`${row.benefit}-${index}`}
+                          key={column}
                           sx={{
-                            typography: 'body2',
-                            color: index ? 'base.100' : 'common.white',
-                            verticalAlign: 'top',
-                            borderColor: 'border.subtle',
+                            typography: 'chartTitle',
+                            color: 'base.50',
+                            whiteSpace: 'nowrap',
+                            borderBottom: 2,
+                            borderBottomColor: color,
                           }}
                         >
-                          {cell}
+                          {column}
                         </TableCell>
                       ))}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {method.metrics.map((row) => (
+                      <TableRow
+                        key={row.benefit}
+                        sx={{
+                          '&:nth-of-type(even)': { bgcolor: 'translucent.100' },
+                          '&:last-of-type td': { borderBottom: 0 },
+                        }}
+                      >
+                        {[row.benefit, row.range, row.average ?? '—'].map((cell, index) => (
+                          <TableCell
+                            key={`${row.benefit}-${index}`}
+                            sx={{
+                              typography: 'body2',
+                              color: index ? 'base.100' : 'common.white',
+                              verticalAlign: 'top',
+                              borderColor: 'border.subtle',
+                            }}
+                          >
+                            {cell}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+              {method.metricNote && (
+                <Typography
+                  component="p"
+                  variant="captionSmall"
+                  sx={{ color: 'base.200', mt: jtSpacing.gap.sm }}
+                >
+                  {method.metricNote}
+                </Typography>
+              )}
             </Box>
-            {method.metricNote && (
-              <Typography
-                component="p"
-                variant="captionSmall"
-                sx={{ color: 'base.200', mt: jtSpacing.gap.sm }}
-              >
-                {method.metricNote}
-              </Typography>
-            )}
           </Box>
         </Box>
 
@@ -484,9 +549,9 @@ function EstimatedSection({
 }
 
 /** A landscape's icon, as on the scenario story's habitat cards. */
-function LandscapeIcon({ landscape }: { landscape: Landscape }) {
-  const sx = { width: 32, height: 32, display: 'block' }
-  if (landscape === 'floodplains') return <FloodplainTileIcon size={32} />
+function LandscapeIcon({ landscape, size = 32 }: { landscape: Landscape; size?: number }) {
+  const sx = { width: size, height: size, display: 'block' }
+  if (landscape === 'floodplains') return <FloodplainTileIcon size={size} />
   return landscape === 'forests' ? <ForestRoundedIcon sx={sx} /> : <GrassRoundedIcon sx={sx} />
 }
 
@@ -561,7 +626,13 @@ function OutcomeBlock({
       </Typography>
       <Box
         component="ul"
-        sx={{ m: 0, mt: jtSpacing.gap.sm, mb: jtSpacing.gap.lg, pl: jtSpacing.component.md }}
+        sx={{
+          m: 0,
+          mt: jtSpacing.gap.sm,
+          mb: jtSpacing.gap.lg,
+          pl: jtSpacing.component.md,
+          maxWidth: MEASURE,
+        }}
       >
         {takeaways.map((takeaway) => (
           <Typography
@@ -596,7 +667,10 @@ function ChangesSection({ accent }: { accent: string }) {
         id="changes-title"
         accent={accent}
       />
-      <Typography variant="body1" sx={{ color: 'base.100', mb: jtSpacing.section.sm }}>
+      <Typography
+        variant="body1"
+        sx={{ color: 'base.100', mb: jtSpacing.section.sm, maxWidth: MEASURE }}
+      >
         {changesIntro}
       </Typography>
       <ScenarioFocusBar
@@ -606,9 +680,6 @@ function ChangesSection({ accent }: { accent: string }) {
         onShowAll={() => setScenario(null)}
         onOthersChange={setOthers}
       />
-      <Box sx={{ mb: jtSpacing.section.sm }}>
-        <RestorationLevelLegend />
-      </Box>
       <Stack spacing={jtSpacing.section.sm}>
         {outcomeGroups.map((group) => (
           <OutcomeBlock
@@ -617,7 +688,8 @@ function ChangesSection({ accent }: { accent: string }) {
             takeaways={group.takeaways}
             accent={accent}
           >
-            <Stack spacing={jtSpacing.section.sm}>
+            {/* Each chart is three panels wide, one per prioritized landscape, so they stack */}
+            <Stack spacing={jtSpacing.gap.xl}>
               {group.metrics.map(({ metric, label }) => (
                 <ChangeRangeChart
                   key={metric}
@@ -650,24 +722,70 @@ function UncertainSection({ accent }: { accent: string }) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: '1fr', lg: 'repeat(3, minmax(0, 1fr))' },
           gap: jtSpacing.gap.lg,
         }}
       >
-        {uncertainties.map((item) => (
-          <Stack
-            key={item.title}
-            spacing={jtSpacing.gap.xs}
-            sx={{ ...borderedPanelSx, borderTop: 3, borderTopColor: accent }}
-          >
-            <Typography variant="h5" component="h3">
-              {item.title}
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'base.100' }}>
-              {item.body}
-            </Typography>
-          </Stack>
-        ))}
+        {/* Three cards across from lg up; below that each card sets its photo beside its text */}
+        {uncertainties.map((item) => {
+          const meta = HABITAT_META[item.landscape]
+          return (
+            <Box
+              key={item.title}
+              component="article"
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 2fr) minmax(0, 3fr)', lg: '1fr' },
+                gridTemplateRows: { lg: 'auto 1fr' },
+                overflow: 'hidden',
+                border: 1,
+                borderColor: 'border.subtle',
+                borderRadius: 1,
+                bgcolor: 'base.700',
+              }}
+            >
+              <Box
+                component="img"
+                src={assetUrl(item.photo.image)}
+                alt={item.photo.alt}
+                loading="lazy"
+                sx={{
+                  display: 'block',
+                  width: 1,
+                  height: { sm: 1, lg: 'auto' },
+                  minHeight: { sm: 200, lg: 0 },
+                  aspectRatio: { xs: '16 / 9', sm: 'auto', lg: '16 / 9' },
+                  objectFit: 'cover',
+                  borderBottom: { xs: 3, sm: 0, lg: 3 },
+                  borderRight: { sm: 3, lg: 0 },
+                  borderColor: meta.baseColor,
+                  bgcolor: 'base.600',
+                }}
+              />
+              <Stack spacing={jtSpacing.gap.sm} sx={{ p: jtSpacing.component.md }}>
+                <Typography
+                  variant="eyebrow"
+                  component="p"
+                  sx={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 1,
+                    color: meta.baseColor,
+                  }}
+                >
+                  <LandscapeIcon landscape={item.landscape} size={20} />
+                  {meta.label}
+                </Typography>
+                <Typography variant="h4" component="h3">
+                  {item.title}
+                </Typography>
+                <Typography variant="body1" sx={{ color: 'base.100' }}>
+                  {item.body}
+                </Typography>
+              </Stack>
+            </Box>
+          )
+        })}
       </Box>
     </Box>
   )

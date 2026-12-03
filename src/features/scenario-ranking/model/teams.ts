@@ -59,10 +59,11 @@ const RANKING_ORDER: TeamKey[] = [
   // Nov 2026), listed first.
   'waterQuality',
   'ecology',
+  // Eco-cultural sits among the first criteria so its place doesn't read as its priority.
+  'ecoCultural',
   'recreation',
   'environmentalJustice',
   'economy',
-  'ecoCultural',
 ]
 
 export const TEAMS: Team[] = RANKING_ORDER.map((key) => ({
@@ -107,7 +108,7 @@ export const OUTFLOW_SCENARIOS: Scenario[] = [
     // EJ: +4, the team's own score in that workbook.
     // Economy: 0 (v20, 3 Nov 2026): a gain of about $20,000 a year, about 0.002%.
     // Water Quality & Regulation: +5 for water year 2021 against the Historical Baseline (draft).
-    scores: [5, null, 1, 4, 0, 3],
+    scores: [5, null, 3, 1, 4, 0],
     provisional: NOT_INFERRED,
   },
   {
@@ -115,13 +116,13 @@ export const OUTFLOW_SCENARIOS: Scenario[] = [
     // rounded to −2; −2 is the overall score it states, so it is the one used.
     name: scenarioName('less'),
     color: voting.scenario.lessOutflow,
-    scores: [null, null, null, -2, null, -2],
+    scores: [null, null, -2, null, -2, null],
     provisional: NOT_INFERRED,
   },
   {
     name: scenarioName('hist'),
     color: voting.scenario.businessAsUsual,
-    scores: [0, null, null, 0, null, 0],
+    scores: [0, null, 0, null, 0, null],
     provisional: NOT_INFERRED,
   },
 ]
