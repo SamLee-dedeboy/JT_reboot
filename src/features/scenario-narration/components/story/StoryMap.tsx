@@ -2,6 +2,7 @@ import { Box } from '@mui/material'
 import { NavigationControl } from 'react-map-gl/mapbox'
 import BaseMap from '@/map/BaseMap'
 import Annotations from '@/map/scenarios/Annotations'
+import AreaLabels from '@/map/scenarios/AreaLabels'
 import Camera from '@/map/scenarios/Camera'
 import Layers from '@/map/scenarios/Layers'
 import Legend from '@/map/scenarios/Legend'
@@ -103,11 +104,18 @@ export default function StoryMap({
             visibilityScope={mapState.scope}
           />
           {mapConfig.annotations && <Annotations {...mapConfig.annotations} />}
+          {mapConfig.areaLabels && (
+            <AreaLabels
+              labels={mapConfig.areaLabels}
+              visible={showAdaptationLayers && mapState.scope === 'delta'}
+              selectedHabitatType={selectedHabitatType}
+            />
+          )}
           {mapConfig.showNavigationControl && (
             <NavigationControl position="bottom-right" showCompass={false} />
           )}
         </BaseMap>
-        {showLegend && (
+        {showLegend && !mapConfig.hideLegend && (
           <Legend
             scenarioSlug={scenario.slug}
             visibilityScope={mapState.scope}

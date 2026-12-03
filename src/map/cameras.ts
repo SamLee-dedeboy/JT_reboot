@@ -166,6 +166,12 @@ export const STORY_BOUNDS = {
   ],
 } satisfies Record<string, MapBounds>
 
+/** The upstream restoration page's map: the watershed's sub-regions edge to edge, tighter than the story's overview. */
+export const UPSTREAM_WATERSHED_BOUNDS: MapBounds = [
+  [-122.9, 34.9],
+  [-118.3, 41.9],
+]
+
 /* ---------------------------------------------------------------------------------- */
 /* Evaluation page: the Scenario takeaways map (/scenarios/evaluation)                 */
 /* ---------------------------------------------------------------------------------- */

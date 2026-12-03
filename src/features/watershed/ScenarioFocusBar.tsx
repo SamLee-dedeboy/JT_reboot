@@ -33,15 +33,17 @@ const MAX_ACRES = Math.max(
 )
 
 const OTHERS_OPTIONS = [
-  { value: 'faded' as const, label: 'Fade' },
-  { value: 'hidden' as const, label: 'Hide' },
+  { value: 'faded' as const, label: 'Faded' },
+  { value: 'hidden' as const, label: 'Hidden' },
 ]
 
 /** Bar widths at which the status moves beside the grid, and the grid drops to icons. */
-const WIDE = '@container (min-width: 40rem)'
-const NARROW = '@container (max-width: 30rem)'
+const WIDE = '@container scenarioBar (min-width: 52rem)'
+const NARROW = '@container scenarioBar (max-width: 30rem)'
+/** A grid wide enough to name each column "Prioritize …" rather than just the landscape. */
+const GRID_ROOMY = '@container scenarioGrid (min-width: 50rem)'
 /** A scenario button too narrow to fit its bar beside its number. */
-const CHIP_NARROW = '@container (max-width: 9rem)'
+const CHIP_NARROW = '@container scenarioChip (max-width: 9rem)'
 
 /** A scenario's acres per landscape as one small stacked bar, on the largest scenario's scale. */
 function MiniBar({ acres }: { acres: Record<string, number> }) {
@@ -106,6 +108,7 @@ function ScenarioChip({
         display: 'block',
         // The button is its own container: a narrow one puts the bar above the number
         containerType: 'inline-size',
+        containerName: 'scenarioChip',
         minHeight: 36,
         px: 1.25,
         border: 1,
@@ -165,12 +168,17 @@ export default function ScenarioFocusBar({
   return (
     <Box
       sx={{
-        // Stays in view under the navbar while the charts scroll past, on wider screens
+        // Stays in view while the charts scroll past, on wider screens: under the navbar and,
+        // below xl, under the page's section bar
         position: { xs: 'static', md: 'sticky' },
-        top: navigation.barHeight,
+        top: {
+          md: navigation.barHeight.md + navigation.sectionBarHeight,
+          xl: navigation.barHeight.md,
+        },
         zIndex: 80,
         mb: jtSpacing.section.sm,
         containerType: 'inline-size',
+        containerName: 'scenarioBar',
       }}
     >
       <Box
@@ -186,7 +194,7 @@ export default function ScenarioFocusBar({
           borderRadius: 2,
           boxShadow: navigation.dropdownShadow,
           [WIDE]: {
-            gridTemplateColumns: 'minmax(0, 1fr) 15rem',
+            gridTemplateColumns: 'minmax(0, 1fr) 17rem',
             gap: jtSpacing.gap.lg,
           },
         }}
@@ -196,8 +204,11 @@ export default function ScenarioFocusBar({
           role="group"
           aria-label="Focus on one scenario"
           sx={{
+            containerType: 'inline-size',
+            containerName: 'scenarioGrid',
             display: 'grid',
-            gridTemplateColumns: 'auto repeat(3, minmax(0, 1fr))',
+            // Level names take one or two lines, as the width allows
+            gridTemplateColumns: 'fit-content(9rem) repeat(3, minmax(0, 1fr))',
             // Narrow: level names sit above their row, leaving the width to the buttons
             [NARROW]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
             alignItems: 'center',
@@ -205,13 +216,7 @@ export default function ScenarioFocusBar({
             rowGap: jtSpacing.gap.xs,
           }}
         >
-          <Typography
-            variant="body2"
-            component="p"
-            sx={{ alignSelf: 'end', pb: 0.5, color: 'base.200', [NARROW]: { display: 'none' } }}
-          >
-            Prioritize
-          </Typography>
+          <Box aria-hidden sx={{ [NARROW]: { display: 'none' } }} />
           {PRIORITIES.map((priority) => {
             const meta = HABITAT_META[landscapeOf(priority)]
             return (
@@ -220,9 +225,8 @@ export default function ScenarioFocusBar({
                 sx={{
                   alignSelf: 'end',
                   display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  gap: 0.5,
+                  alignItems: 'center',
+                  gap: 0.75,
                   pb: 0.5,
                   minWidth: 0,
                 }}
@@ -235,7 +239,15 @@ export default function ScenarioFocusBar({
                   component="p"
                   sx={{ color: meta.baseColor, whiteSpace: 'nowrap', [NARROW]: visuallyHidden }}
                 >
-                  {meta.label}
+                  <Box
+                    component="span"
+                    sx={{ display: 'none', [GRID_ROOMY]: { display: 'inline' } }}
+                  >
+                    Prioritize {meta.label.toLowerCase()}
+                  </Box>
+                  <Box component="span" sx={{ [GRID_ROOMY]: { display: 'none' } }}>
+                    {meta.label}
+                  </Box>
                 </Typography>
               </Box>
             )
@@ -246,12 +258,12 @@ export default function ScenarioFocusBar({
               variant="body2"
               component="p"
               sx={{
-                color: 'base.100',
+                color: 'common.white',
                 pr: jtSpacing.gap.xs,
                 [NARROW]: { gridColumn: '1 / -1', mt: jtSpacing.gap.xs },
               }}
             >
-              {LEVEL_LABELS[level]}
+              {LEVEL_LABELS[level]} restoration
             </Typography>,
             ...PRIORITIES.map((priority) => (
               <ScenarioChip
@@ -296,11 +308,18 @@ export default function ScenarioFocusBar({
             <Typography
               variant="tableValueStrong"
               component="p"
-              sx={{ mt: 0.5, color: focusColor ?? 'common.white' }}
+              sx={{ mt: 0.5, color: 'common.white' }}
             >
-              {scenario
-                ? `${LEVEL_LABELS[scenario.level]} restoration · Prioritize ${HABITAT_META[landscapeOf(scenario.priority)].label}`
-                : 'All nine scenarios'}
+              {scenario ? (
+                <>
+                  {LEVEL_LABELS[scenario.level]} restoration,{' '}
+                  <Box component="span" sx={{ color: focusColor }}>
+                    prioritize {HABITAT_META[landscapeOf(scenario.priority)].label.toLowerCase()}
+                  </Box>
+                </>
+              ) : (
+                'All nine scenarios'
+              )}
             </Typography>
           </Box>
           {scenario ? (
@@ -313,10 +332,10 @@ export default function ScenarioFocusBar({
               }}
             >
               <Typography variant="body2" component="span" sx={{ color: 'base.100' }}>
-                Others
+                The other eight scenarios are
               </Typography>
               <Segmented
-                label="Other scenarios"
+                label="The other eight scenarios are"
                 value={others}
                 options={OTHERS_OPTIONS}
                 onChange={onOthersChange}
@@ -336,7 +355,7 @@ export default function ScenarioFocusBar({
                 }}
               >
                 <Typography variant="body2" component="span" sx={{ color: 'common.white' }}>
-                  All nine scenarios
+                  Show all
                 </Typography>
               </ButtonBase>
             </Box>

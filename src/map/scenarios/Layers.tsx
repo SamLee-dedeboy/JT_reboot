@@ -126,7 +126,8 @@ export default function Layers({
                     ...(!isPatternLayer && {
                       // A source that colors its own features keeps them; selection only dims the rest.
                       'fill-color':
-                        source.selectableProperty && activeLayer.paint?.['fill-color'] != null
+                        (source.selectableProperty || source.keepFillColorOnSelection) &&
+                        activeLayer.paint?.['fill-color'] != null
                           ? activeLayer.paint['fill-color']
                           : selectedHabitatType && source.selectableProperty
                             ? ([

@@ -119,6 +119,13 @@ export const navItems: NavItem[] = [
             label: 'Evaluation Criteria',
             href: '/scenarios/evaluation',
             caption: 'Learn about the methodology behind each criterion',
+            children: [
+              {
+                label: 'Upstream Watershed Restoration',
+                href: '/pages/watershed',
+                hint: 'Habitat restoration upstream of the Delta',
+              },
+            ],
           },
         ],
       },

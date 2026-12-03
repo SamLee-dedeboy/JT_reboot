@@ -11,7 +11,8 @@ export const newGreenWatershed: ScenarioContent = {
   story: [
     {
       role: 'motivation',
-      title: 'What if the landscape could help manage water?',
+      title:
+        'What if the landscape could help manage water, stop land subsidence, reduce levee risks and improve ecological conditions?',
       paragraphs: [
         'Much of the Delta has been managed by draining wetlands for agriculture and holding water behind levees. This approach has supported farms and communities, but it has also contributed to a growing problem: when peat is exposed to air, it decomposes and releases greenhouse gases. Losing drying soil to decomposition also causes the land to sink, leading to growing differences in elevation between the Delta channels and the land behind the levees.',
         'Some Delta islands are now 20 to 25 feet below sea level. Water moves through channels high above the land, increasing pressure on the levees that protect communities and farms. If a levee fails, water can rapidly flood the deeply subsided island. The resulting changes in Delta waterways can also draw saltier water farther inland, affecting agriculture, ecosystems, communities, and freshwater supplies across California.',
@@ -146,7 +147,7 @@ export const newGreenWatershed: ScenarioContent = {
           title: 'Advancing eco-cultural restoration and Indigenous stewardship',
           banner: {
             image: '/images/banners/evaluation/criterion-ecocultural-restoration.webp',
-            alt: 'Calm marsh water with a bridge on the horizon',
+            alt: 'Aerial view of tule marsh and winding channels at Dutch Slough, with farmland beyond the levee',
           },
           paragraphs: [
             'New Green Watershed considers more than hydrologic and ecological outcomes. It also examines how restoration could support Indigenous access, authority, knowledge, and stewardship across the watershed.',
@@ -171,7 +172,7 @@ export const newGreenWatershed: ScenarioContent = {
     },
     {
       role: 'keyBenefits',
-      title: 'The largest benefits, and the largest cost to farming',
+      title: 'The largest benefits, and the largest change to land uses',
       paragraphs: [
         'New Green Watershed delivers the largest gains of any scenario for the Delta’s ecosystem: about 80,000 acres of tidal wetland that aquatic species can reach, the biggest boost to the food web, and the most restoration, both in the Delta and in the upper watershed. Keeping peat soils wet helps reverse subsidence, and upstream restoration cuts flood risk more than any other scenario, alongside a small improvement in drinking water for vulnerable communities.',
         'Those benefits depend on converting farmland. Agricultural revenue falls by about $280 million a year in the version scored here, and by $210–500 million a year across the versions considered. Suisun Marsh also becomes saltier for birding, waterfowl hunting, and angling, and conditions for harmful algal blooms are moderately worse. As a long-term vision, it also asks the most of land use and governance.',

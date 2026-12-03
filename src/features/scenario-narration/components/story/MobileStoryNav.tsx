@@ -27,10 +27,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { storyScenarios, type OrderedChapter, type ScenarioContent } from '@/content/scenarios'
 import { getLegendItem, type LegendItem } from '@/map/scenarios/config'
+import { symbolSwatchSx } from '@/map/scenarios/symbolSwatch'
 import { jtSpacing, navigation, palette } from '@/theme'
 import { focusRing } from '@/ui/focusRing'
 import useScrollSpy from '@/ui/useScrollSpy'
-import ScenarioChip from './ScenarioChip'
 import StoryMap from './StoryMap'
 import { upstreamHabitatColor, upstreamSelectionKey } from './upstreamHabitats'
 
@@ -567,25 +567,41 @@ export default function MobileStoryNav({
                 ...raisedPanelSx,
                 position: 'absolute',
                 left: bottomDock.inset,
-                right: bottomDock.inset,
+                // On a phone the key spans the screen; from a tablet up it stays a compact card
+                // in the corner, clear of the zoom buttons
+                right: { xs: bottomDock.inset, sm: 'auto' },
+                width: { sm: 300 },
                 bottom: bottomDock.inset,
-                p: jtSpacing.component.sm,
+                py: jtSpacing.gap.xs,
+                px: jtSpacing.component.sm,
+                borderRadius: 3,
               }}
             >
               {mapSites.map((site) => (
                 <FormControlLabel
                   key={site.key}
                   labelPlacement="start"
-                  control={<Switch checked={isOn(site)} onChange={() => toggleSite(site)} />}
+                  control={
+                    <Switch size="small" checked={isOn(site)} onChange={() => toggleSite(site)} />
+                  }
                   label={
                     <Stack direction="row" spacing={jtSpacing.gap.sm} sx={{ alignItems: 'center' }}>
-                      <ScenarioChip symbol={site.symbol} selected={isOn(site)} />
-                      <Typography variant="cardTitle" component="span">
+                      <Box
+                        aria-hidden="true"
+                        sx={{
+                          width: 18,
+                          height: 14,
+                          flex: '0 0 auto',
+                          borderRadius: 0.5,
+                          ...symbolSwatchSx(site.symbol, isOn(site)),
+                        }}
+                      />
+                      <Typography variant="body2" component="span" sx={{ color: 'common.white' }}>
                         {site.label}
                       </Typography>
                     </Stack>
                   }
-                  sx={{ m: 0, minHeight: 56, justifyContent: 'space-between' }}
+                  sx={{ m: 0, minHeight: 44, justifyContent: 'space-between' }}
                 />
               ))}
             </Stack>

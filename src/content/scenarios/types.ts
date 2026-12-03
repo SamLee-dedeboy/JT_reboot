@@ -47,6 +47,8 @@ export interface ScenarioChapter {
     /** A map layer this subsection can switch on, shown as a button after its text. */
     mapToggle?: 'territories'
   }>
+  /** Shows the highlights as places, each opening on a full-width photo, instead of rows. */
+  highlightsLayout?: 'locationCards'
   highlightsAction?: {
     label: string
     href: string

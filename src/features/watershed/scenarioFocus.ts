@@ -1,6 +1,6 @@
 // Following one scenario through the outcome charts: which scenario is in focus, whether the
 // other eight stay faded beside it or drop out, and how each chart row should then look.
-import type { RangePlotFocus } from './RangePlot'
+import type { MatrixFocus } from './RangeMatrix'
 import type { PriorityLandscape, RestorationLevel } from './types'
 
 export interface ScenarioKey {
@@ -26,7 +26,7 @@ export const isSameScenario = (a: ScenarioKey | null, b: ScenarioKey) =>
 export function scenarioRowFocus(
   focus: ScenarioFocus | undefined,
   scenario: ScenarioKey,
-): RangePlotFocus | undefined {
+): MatrixFocus | undefined {
   if (!focus?.scenario) return undefined
   if (isSameScenario(focus.scenario, scenario)) return 'focused'
   return focus.others === 'hidden' ? 'hidden' : 'faded'
@@ -36,7 +36,7 @@ export function scenarioRowFocus(
 export function priorityGroupFocus(
   focus: ScenarioFocus | undefined,
   priority: PriorityLandscape,
-): RangePlotFocus | undefined {
+): MatrixFocus | undefined {
   if (!focus?.scenario || focus.scenario.priority === priority) return undefined
   return focus.others === 'hidden' ? 'hidden' : 'faded'
 }

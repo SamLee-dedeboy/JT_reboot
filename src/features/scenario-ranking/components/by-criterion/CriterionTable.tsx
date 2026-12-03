@@ -26,6 +26,7 @@ import {
   ButtonBase,
   Collapse,
   IconButton,
+  Link as MuiLink,
   Stack,
   Typography,
   useMediaQuery,
@@ -515,9 +516,19 @@ function CaveatNote({ note, color }: { note: string; color?: string }) {
   )
 }
 
-/** Caveat emphasis: **team colour** and ++primary green++, without added weight. */
+/**
+ * Caveat emphasis: **team colour** and ++primary green++, without added weight, and
+ * [label](/path) as a link to another page of the site.
+ */
 function CaveatText({ text, color }: { text: string; color?: string }) {
-  return text.split(/(\*\*.*?\*\*|\+\+.*?\+\+)/g).map((part, index) => {
+  return text.split(/(\*\*.*?\*\*|\+\+.*?\+\+|\[[^\]]+\]\(\/[^)]*\))/g).map((part, index) => {
+    const link = /^\[([^\]]+)\]\((\/[^)]*)\)$/.exec(part)
+    if (link)
+      return (
+        <MuiLink key={index} component={Link} to={link[2]} sx={{ color: 'primary.main' }}>
+          {link[1]}
+        </MuiLink>
+      )
     if (part.startsWith('**') && part.endsWith('**'))
       return (
         <Box key={index} component="span" sx={{ color }}>

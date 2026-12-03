@@ -177,7 +177,7 @@ These are requirements for new UI and UI refactors.
 ## Static Assets and Data
 
 - `docs/team-documents/` holds each team's method document and latest data; it is gitignored and stays local. `docs/design-process/` holds design prototypes, canvases and prompt notes. Do not commit large raw sources (spreadsheets, decks) elsewhere in the repository.
-- Static files live in `public/`, primarily under `public/images/`, `public/data/`, and `public/exports/`. Runtime data follows the directory contract in `docs/public-data-assets.md`: reusable and scenario geometry lives under `public/data/geospatial-assets/`, salinity outputs under `public/data/salinity/`, curated pattern outputs under `public/data/patterns/`, and internal-route-only inputs under `public/data/internal/`.
+- Static files live in `public/`, primarily under `public/images/`, `public/data/`, and `public/exports/`. Runtime data follows the directory contract in `docs/public-data-assets.md`: reusable and scenario geometry lives under `public/data/geospatial-assets/`, salinity outputs under `public/data/salinity/`, curated pattern outputs under `public/data/patterns/`, and internal-route-only inputs under `public/data/internal/`. Record the source of every photo added or replaced under `public/images/` in `docs/image-credits.md`, and keep a replaced photo in `docs/photo-library/` rather than deleting it.
 - Vite uses a non-root base path. Use `src/utils/baseUrl.ts` when constructing asset URLs that must respect `import.meta.env.BASE_URL`; do not assume deployment at `/`.
 - Feature-owned static content lives near its feature, such as `src/features/repository/data/`.
 

@@ -61,6 +61,8 @@ export const navigation = {
    * Phones (xs) have no tabs: the sections simply scroll.
    */
   sectionTabsHeight,
+  /** Height in px of a page's own sticky section bar (SectionBar), borders included. */
+  sectionBarHeight: 46,
   /** Where a section lands below the navbar and the section tabs (its scroll-margin-top). */
   belowSectionTabs: {
     xs: navigationBarHeight.xs,
