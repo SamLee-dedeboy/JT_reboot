@@ -1,5 +1,4 @@
-// Helpers shared by the upstream restoration charts, which draw at their container's
-// pixel width so labels keep the site's type sizes.
+// Helpers shared by the upstream restoration charts.
 import { useEffect, useState } from 'react'
 import { chart } from '@/theme'
 
@@ -13,10 +12,13 @@ export function compactNumber(value: number) {
   return value.toFixed(1)
 }
 
-/** Tracks an element's width; pass the returned setter as its `ref`. */
-export function useElementWidth(initial: number) {
+/** Ticks and labels on the loss side of zero. */
+export const LOSS_COLOR = chart.watershed.loss
+
+/** Tracks an element's rendered width, for marks laid out in pixels. */
+export function useElementWidth() {
   const [element, setElement] = useState<HTMLElement | null>(null)
-  const [width, setWidth] = useState(initial)
+  const [width, setWidth] = useState(0)
 
   useEffect(() => {
     if (!element) return undefined
@@ -31,7 +33,34 @@ export function useElementWidth(initial: number) {
   return [setElement, width] as const
 }
 
-/** Below this width a chart keeps its shape and scrolls sideways. */
-export const MIN_CHART_WIDTH = 600
-/** Ticks and labels on the loss side of zero. */
-export const LOSS_COLOR = chart.watershed.loss
+export interface StackPiece {
+  x: number
+  width: number
+}
+
+/**
+ * Lays values end to end, `max` filling `length`. A small but nonzero piece is drawn
+ * `minLength` long, taken from the largest piece, so the stack still ends at its true total.
+ */
+export function stackPieces(
+  values: number[],
+  max: number,
+  length: number,
+  minLength: number,
+): StackPiece[] {
+  const widths = values.map((value) => (max > 0 ? (value / max) * length : 0))
+  let added = 0
+  const drawn = widths.map((width) => {
+    if (width <= 0 || width >= minLength) return width
+    added += minLength - width
+    return minLength
+  })
+  const largest = drawn.indexOf(Math.max(...drawn))
+  drawn[largest] = Math.max(0, drawn[largest] - added)
+  let x = 0
+  return drawn.map((width) => {
+    const piece = { x, width }
+    x += width
+    return piece
+  })
+}

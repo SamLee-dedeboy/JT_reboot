@@ -1,4 +1,4 @@
-import RegionalSalinitySummary from '../../regional-summary/RegionalSalinitySummary'
+import RegionalSalinitySummary from '../../../regional-summary/RegionalSalinitySummary'
 
 /** Adaptation runs with patterns from the latest data, which the team has yet to review. */
 const provisionalKeys: Record<string, { current?: string; seaLevelRise: string }> = {
@@ -42,8 +42,8 @@ export default function ModelingResults({
           : provisionalKeys[scenarioSlug]?.current
 
   return (
+    // No key: the summary stays mounted across scenarios and fades between them.
     <RegionalSalinitySummary
-      key={`${regionalScenarioSlug}-${scenarioKeyOverride ?? 'default'}`}
       scenarioSlug={regionalScenarioSlug}
       scenarioTitle={scenarioTitle}
       scenarioKeyOverride={scenarioKeyOverride}

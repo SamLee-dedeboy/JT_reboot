@@ -145,6 +145,14 @@ export const chart = {
     },
     loss: palette.habitat.loss,
   },
+  // New Green Watershed's land elevation key: the elevation ramp the map's Delta habitats use,
+  // from supratidal land down to deeply subsided islands.
+  landElevation: {
+    supratidal: palette.elevation.upland,
+    tidal: palette.elevation.tidal,
+    subsided: palette.elevation.subsided,
+    line: palette.common.white,
+  },
   // Internal site map: navbar menu edges vs. in-page links between routes.
   siteMap: {
     menuEdge: palette.base[300],

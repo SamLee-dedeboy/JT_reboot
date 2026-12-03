@@ -124,6 +124,15 @@ export const typography = {
     textTransform: 'uppercase',
     color: palette.brand.primaryGreen,
   },
+  // The full-screen loading screen's "Loading..." label: the eyebrow's tracking, set larger.
+  loaderLabel: {
+    fontFamily: fontHeading,
+    fontSize: '1.375rem',
+    lineHeight: 1,
+    letterSpacing: '0.22em',
+    textTransform: 'uppercase',
+    color: palette.brand.primaryGreen,
+  },
   logo: {
     fontFamily: fontHeading,
     fontSize: 'clamp(1.2rem, 2vw, 2.1rem)',
@@ -178,6 +187,16 @@ export const typography = {
     fontWeight: 700,
     letterSpacing: '0.08em',
     lineHeight: 1.25,
+  },
+  // The scenario story's section bar under its tabs: the button's type, a little more open,
+  // so the row reads lighter than the tabs above it.
+  sectionBarLabel: {
+    fontFamily: fontHeading,
+    fontWeight: 300,
+    fontSize: '0.8rem',
+    lineHeight: 1.2,
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
   },
   // Nested rail entry under an eyebrow parent (e.g. team sections); one step smaller.
   navigationSubLabel: {

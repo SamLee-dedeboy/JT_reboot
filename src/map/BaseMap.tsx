@@ -3,7 +3,7 @@ import { Box } from '@mui/material'
 import type { Map as MapboxMap } from 'mapbox-gl'
 import Map, { type MapMouseEvent, type MapProps, type MapRef } from 'react-map-gl/mapbox'
 import 'mapbox-gl/dist/mapbox-gl.css'
-import type { MapViewState } from './cameras'
+import type { MapBounds, MapViewState } from './cameras'
 import { DELTA_MAP_STYLE, fillParentStyle } from './mapStyles'
 
 type BaseMapProps = Omit<
@@ -17,13 +17,16 @@ type BaseMapProps = Omit<
   | 'style'
 > & {
   children?: ReactNode
-  initialViewState?: MapViewState
+  /** A view, or bounds to fit on open (fitted to the container's size before the first draw). */
+  initialViewState?: MapViewState | { bounds: MapBounds; fitBoundsOptions?: MapFitOptions }
   mapStyle?: MapProps['mapStyle']
   mapStyleUrl?: string
   onMapReady?: (map: MapboxMap) => void
   onMapStyleData?: (map: MapboxMap) => void
   style?: MapProps['style']
 }
+
+type MapFitOptions = { padding?: { top: number; bottom: number; left: number; right: number } }
 
 const tokenFallbackSx = {
   width: '100%',

@@ -1,5 +1,6 @@
 import PlaceIcon from '@mui/icons-material/Place'
 import { Box, Typography } from '@mui/material'
+import type { Theme } from '@mui/material/styles'
 import { motion, useReducedMotion } from 'framer-motion'
 import { useId } from 'react'
 import { regionalMapScales, type RegionalMapScale } from './regionalSummaryStyles'
@@ -12,7 +13,19 @@ interface RegionalPlaceMarkerProps {
   selected: boolean
   onSelect: () => void
   scale?: RegionalMapScale
+  /** Where the name sits against the pin; moved off the right where neighbors would collide. */
+  labelSide?: RegionalLabelSide
 }
+
+export type RegionalLabelSide = 'right' | 'left'
+
+/**
+ * The pin's drawn shape spans x 2–21 of its 27-wide box, so its box has more empty space on
+ * the right. The label overlaps the box by `labelOverlap` on the right; on the left it sits
+ * out by the difference in empty space, leaving the same gap on either side of the shape.
+ */
+const pinInsetDifference = 4 / 27
+const labelOverlap = 0.5
 
 export default function RegionalPlaceMarker({
   color,
@@ -22,10 +35,49 @@ export default function RegionalPlaceMarker({
   selected,
   onSelect,
   scale = 'touch',
+  labelSide = 'right',
 }: RegionalPlaceMarkerProps) {
   const reduceMotion = useReducedMotion()
   const gradientId = useId().replaceAll(':', '')
   const sizing = regionalMapScales[scale]
+
+  const labelPlacement =
+    labelSide === 'left'
+      ? ({
+          position: 'absolute',
+          right: (theme: Theme) =>
+            `calc(100% + ${sizing.markerPinWidth} * ${pinInsetDifference} - ${theme.spacing(labelOverlap)})`,
+          bottom: 0,
+          mb: sizing.markerLabelLift,
+        } as const)
+      : { ml: -labelOverlap, mb: sizing.markerLabelLift }
+
+  const label = (
+    <Typography
+      component="span"
+      sx={{
+        ...sizing.markerLabel,
+        bgcolor: 'base.900',
+        backgroundImage: secondaryColor
+          ? `linear-gradient(90deg, ${color} 0 50%, ${secondaryColor} 50% 100%)`
+          : `linear-gradient(${color}, ${color})`,
+        backgroundPosition: 'bottom',
+        backgroundRepeat: 'no-repeat',
+        backgroundSize: `100% ${sizing.markerAccent}`,
+        boxShadow: (theme) =>
+          selected
+            ? `0 0 0 ${scale === 'web' ? 2 : 3}px ${theme.palette.common.white}, 0 0 ${scale === 'web' ? 14 : 24}px ${color}`
+            : `2px 2px 5px ${theme.palette.translucent.textShadow}`,
+        color: 'common.white',
+        display: 'block',
+        ...labelPlacement,
+        ...sizing.markerLabelPadding,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {name}
+    </Typography>
+  )
 
   return (
     <Box
@@ -113,31 +165,9 @@ export default function RegionalPlaceMarker({
             transform: 'translate(-50%, -50%)',
           }}
         />
+        {labelSide === 'right' ? null : label}
       </Box>
-      <Typography
-        component="span"
-        sx={{
-          ...sizing.markerLabel,
-          bgcolor: 'base.900',
-          backgroundImage: secondaryColor
-            ? `linear-gradient(90deg, ${color} 0 50%, ${secondaryColor} 50% 100%)`
-            : `linear-gradient(${color}, ${color})`,
-          backgroundPosition: 'bottom',
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: `100% ${sizing.markerAccent}`,
-          boxShadow: selected
-            ? `0 0 0 ${scale === 'web' ? 2 : 3}px #f2f0ef, 0 0 ${scale === 'web' ? 14 : 24}px ${color}`
-            : '2px 2px 5px rgba(16,22,24,0.6)',
-          color: 'common.white',
-          display: 'block',
-          ml: -0.5,
-          mb: sizing.markerLabelLift,
-          ...sizing.markerLabelPadding,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {name}
-      </Typography>
+      {labelSide === 'right' ? label : null}
     </Box>
   )
 }

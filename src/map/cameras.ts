@@ -215,6 +215,24 @@ export const REGIONAL_OVERVIEW: MapViewState = { longitude: -121.96, latitude: 3
 /** The closest a fit to a scenario's places may zoom. */
 export const REGIONAL_OVERVIEW_MAX_ZOOM = 11.5
 
+/**
+ * Results page: where a strategy's "Show on map" fits, by scenario slug and step, for strategies
+ * whose footprint a single center and zoom would crop. Others fly to REGIONAL_STRATEGY_CAMERAS.
+ */
+export const REGIONAL_STRATEGY_BOUNDS: Record<string, Array<MapBounds | undefined>> = {
+  // The extents of the habitats GeoJSON: its peat soils, then all of its Delta habitats.
+  'new-green-watershed': [
+    [
+      [-121.791, 37.857],
+      [-121.371, 38.48],
+    ],
+    [
+      [-122.129, 37.76],
+      [-121.302, 38.583],
+    ],
+  ],
+}
+
 /** The view for each step of a scenario's strategy guide, by scenario slug. */
 export const REGIONAL_STRATEGY_CAMERAS: Record<string, MapViewState[]> = {
   'eco-machine': [

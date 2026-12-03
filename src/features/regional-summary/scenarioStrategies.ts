@@ -2,9 +2,40 @@
 export interface StrategyStep {
   title: string
   description: string
+  /** False for a strategy with nothing to draw, such as a change in how much water flows. */
+  showOnMap?: false
 }
 
 export const scenarioStrategies: Record<string, StrategyStep[]> = {
+  // Outflow variations share one slug, so their strategies are keyed by run.
+  schism_run17_minus10pct_outflow: [
+    {
+      title: 'Reduce Delta outflow by 10%',
+      description:
+        'Changes in exports let 10% less freshwater leave the Delta than under current operations.',
+      showOnMap: false,
+    },
+    {
+      title: 'Test a future with less freshwater',
+      description:
+        'Outflow could fall through changes in policy, increased upstream uses, or reduced supplies, letting saltwater move farther inland.',
+      showOnMap: false,
+    },
+  ],
+  schism_run16_plus30pct_outflow: [
+    {
+      title: 'Increase Delta outflow by 30%',
+      description:
+        'Reduced exports let 30% more freshwater leave the Delta than under current operations, pushing saltwater toward the ocean.',
+      showOnMap: false,
+    },
+    {
+      title: 'Weigh higher flows against other water needs',
+      description:
+        'Sustaining higher flows can be challenging, especially during droughts when water is also needed elsewhere in California.',
+      showOnMap: false,
+    },
+  ],
   'eco-machine': [
     {
       title: 'Restore tidal landscapes in Suisun Marsh',
@@ -32,6 +63,7 @@ export const scenarioStrategies: Record<string, StrategyStep[]> = {
       title: 'Restore the upstream watershed',
       description:
         'Forest stewardship, meadow restoration, and reconnected floodplains help landscapes hold water and release it more gradually.',
+      showOnMap: false,
     },
   ],
   'calling-on-reserves': [

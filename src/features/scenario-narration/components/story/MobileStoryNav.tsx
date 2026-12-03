@@ -1,7 +1,9 @@
 // The story page's navigation below lg, where the rail, the scenario tabs and the map column
 // don't fit. A dock at the bottom of the screen, in thumb reach, carries both: the chapter
-// in view (tap for every chapter) and the map, which opens full screen. Switching a map site
-// on from the text shows a small live preview of the map just above the dock.
+// in view (tap for every section) and the map, which opens full screen. Switching a map site
+// on from the text opens the map; back in the story, a small live preview of it stays just
+// above the dock. The map lists the sites of the section in view: the Delta's habitats in the
+// design approach, the upstream landscapes and Tribal territories in the supporting strategy.
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import CheckIcon from '@mui/icons-material/Check'
@@ -20,26 +22,21 @@ import {
   Stack,
   Switch,
   Typography,
-  useTheme,
 } from '@mui/material'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { storyScenarios, type OrderedChapter, type ScenarioContent } from '@/content/scenarios'
-import { getLegendItem } from '@/map/scenarios/config'
-import { jtSpacing, navigation } from '@/theme'
+import { getLegendItem, type LegendItem } from '@/map/scenarios/config'
+import { jtSpacing, navigation, palette } from '@/theme'
 import { focusRing } from '@/ui/focusRing'
 import useScrollSpy from '@/ui/useScrollSpy'
 import ScenarioChip from './ScenarioChip'
 import StoryMap from './StoryMap'
+import { upstreamHabitatColor, upstreamSelectionKey } from './upstreamHabitats'
 
 const { bottomDock } = navigation
 /** The live map preview's height, above the dock. */
 const PEEK_HEIGHT = 168
-/** The chapter progress ring: its box and the radius of its track. */
-const RING_SIZE = 44
-const RING_RADIUS = 18
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS
-
 type SelectHabitat = (update: (current: string | null) => string | null) => void
 
 interface MobileStoryNavProps {
@@ -49,6 +46,11 @@ interface MobileStoryNavProps {
   onSelectHabitat: SelectHabitat
   /** Tiered outflows is not one of the five adaptation scenarios: no scenario list. */
   isTieredOutflows: boolean
+  showTerritories?: boolean
+  onToggleTerritories?: () => void
+  /** The full-screen map; the page opens it when a site is switched on from the text. */
+  mapOpen: boolean
+  onMapOpenChange: (open: boolean) => void
 }
 
 const scrollToSection = (id: string) => {
@@ -59,15 +61,40 @@ const scrollToSection = (id: string) => {
     ?.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' })
 }
 
-/** The map sites a reader can switch on: each chapter row that names a map feature. */
-function useMapSites(scenario: ScenarioContent, chapters: OrderedChapter[]) {
-  return chapters.flatMap(({ chapter }) =>
-    (chapter.highlights ?? []).flatMap((highlight) => {
-      const key = highlight.mapSelectionKey ?? highlight.mapHabitatType
-      const symbol = key ? getLegendItem(scenario.slug, key) : undefined
-      return key && symbol ? [{ key, symbol, label: symbol.label }] : []
-    }),
-  )
+interface MapSite {
+  key: string
+  label: string
+  symbol: LegendItem
+}
+
+/** The Tribal territories' switch: not a selection, a layer the eco-cultural section turns on. */
+const TERRITORIES = 'territories'
+const territoriesSite: MapSite = {
+  key: TERRITORIES,
+  label: 'Tribal territories',
+  symbol: {
+    label: 'Tribal territories',
+    selectionKey: TERRITORIES,
+    kind: 'fill',
+    color: palette.accent.yellow,
+  },
+}
+
+/** The map sites a section's text can switch on: its habitats, landscapes and territories. */
+function sectionSites(slug: string, chapter: OrderedChapter['chapter']): MapSite[] {
+  const highlights = (chapter.highlights ?? []).flatMap((highlight): MapSite[] => {
+    if (highlight.exploreHabitat) {
+      const key = upstreamSelectionKey(highlight.exploreHabitat)
+      const color = upstreamHabitatColor[highlight.exploreHabitat]
+      const label = highlight.title
+      return [{ key, label, symbol: { label, selectionKey: key, kind: 'fill', color } }]
+    }
+    const key = highlight.mapSelectionKey ?? highlight.mapHabitatType
+    const symbol = key ? getLegendItem(slug, key) : undefined
+    return key && symbol ? [{ key, symbol, label: symbol.label }] : []
+  })
+  const territories = chapter.subsections?.some((sub) => sub.mapToggle === 'territories')
+  return territories ? [...highlights, territoriesSite] : highlights
 }
 
 /** Shared look of the dock, the preview and the map sheet's key: a raised dark panel. */
@@ -79,66 +106,46 @@ const raisedPanelSx = {
   boxShadow: navigation.dropdownShadow,
 } as const
 
-/** The chapter's place in the story, as a ring that fills chapter by chapter. */
-function ProgressRing({ position, total }: { position: number; total: number }) {
-  const theme = useTheme()
-  return (
-    <Box sx={{ position: 'relative', width: RING_SIZE, height: RING_SIZE, flex: 'none' }}>
-      <Box
-        component="svg"
-        viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
-        aria-hidden="true"
-        sx={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)' }}
-      >
-        <circle
-          cx={RING_SIZE / 2}
-          cy={RING_SIZE / 2}
-          r={RING_RADIUS}
-          fill="none"
-          stroke={theme.palette.base[400]}
-          strokeWidth={3}
-        />
-        <circle
-          cx={RING_SIZE / 2}
-          cy={RING_SIZE / 2}
-          r={RING_RADIUS}
-          fill="none"
-          stroke={theme.palette.primary.main}
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeDasharray={`${(RING_LENGTH * position) / total} ${RING_LENGTH}`}
-          style={{ transition: 'stroke-dasharray 300ms ease' }}
-        />
-      </Box>
-      <Typography
-        variant="numberBadge"
-        component="span"
-        sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}
-      >
-        {String(position).padStart(2, '0')}
-      </Typography>
-    </Box>
-  )
-}
-
 export default function MobileStoryNav({
   scenario,
   chapters,
   selectedHabitatType,
   onSelectHabitat,
   isTieredOutflows,
+  showTerritories = false,
+  onToggleTerritories,
+  mapOpen,
+  onMapOpenChange: setMapOpen,
 }: MobileStoryNavProps) {
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [mapOpen, setMapOpen] = useState(false)
   const [pendingChapter, setPendingChapter] = useState<string | null>(null)
   const activeId = useScrollSpy(['overview', ...chapters.map(({ anchor }) => anchor)])
-  const mapSites = useMapSites(scenario, chapters)
 
   const activeIndex = chapters.findIndex(({ anchor }) => anchor === activeId)
   const arriving = activeIndex === -1
   const current = chapters[Math.max(activeIndex, 0)]
-  const selectedSite = mapSites.find((site) => site.key === selectedHabitatType)
-  const toggleSite = (key: string) => onSelectHabitat((selected) => (selected === key ? null : key))
+  // The map lists the sites of the section in view, or of the last section before it that
+  // has some; before the first such section, that section's.
+  const sitesBySection = chapters.map(({ chapter }) =>
+    sectionSites(scenario.slug, chapter).filter(
+      (site) => site.key !== TERRITORIES || onToggleTerritories,
+    ),
+  )
+  const firstWithSites = sitesBySection.find((sites) => sites.length > 0) ?? []
+  const mapSites =
+    sitesBySection
+      .slice(0, Math.max(activeIndex, 0) + 1)
+      .reverse()
+      .find((sites) => sites.length > 0) ?? firstWithSites
+  const selectedSite = showTerritories
+    ? territoriesSite
+    : sitesBySection.flat().find((site) => site.key === selectedHabitatType)
+  const isOn = (site: MapSite) =>
+    site.key === TERRITORIES ? showTerritories : selectedHabitatType === site.key
+  const toggleSite = (site: MapSite) =>
+    site.key === TERRITORIES
+      ? onToggleTerritories?.()
+      : onSelectHabitat((selected) => (selected === site.key ? null : site.key))
 
   const openChapter = (anchor: string) => {
     // Scroll once the sheet has gone: the open sheet locks the page's scroll.
@@ -167,6 +174,7 @@ export default function MobileStoryNav({
           <StoryMap
             scenario={scenario}
             selectedHabitatType={selectedHabitatType}
+            showTerritories={showTerritories}
             layout="fill"
             showLegend={false}
           />
@@ -193,7 +201,7 @@ export default function MobileStoryNav({
           </Stack>
           <IconButton
             aria-label={`Hide ${selectedSite.label} on the map`}
-            onClick={() => toggleSite(selectedSite.key)}
+            onClick={() => toggleSite(selectedSite)}
             sx={{
               position: 'absolute',
               top: jtSpacing.gap.sm,
@@ -272,24 +280,23 @@ export default function MobileStoryNav({
           <ButtonBase
             onClick={() => setSheetOpen(true)}
             aria-haspopup="dialog"
-            aria-label={`Chapter ${activeIndex + 1} of ${chapters.length}, ${current.label}. Show all chapters`}
+            aria-label={`On this page: ${current.label}. Show all sections`}
             sx={{
               flex: 1,
               minWidth: 0,
               height: bottomDock.height - 12,
               justifyContent: 'flex-start',
               gap: jtSpacing.gap.sm,
-              px: jtSpacing.gap.xs,
+              px: jtSpacing.gap.sm,
               borderRadius: 4,
               color: 'common.white',
               '&:hover': { bgcolor: 'translucent.primaryGreen' },
               '&:focus-visible': focusRing,
             }}
           >
-            <ProgressRing position={activeIndex + 1} total={chapters.length} />
             <Stack sx={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
               <Typography variant="eyebrow" component="span" sx={{ color: 'base.100' }}>
-                Chapter {activeIndex + 1} of {chapters.length}
+                On this page
               </Typography>
               <Typography variant="cardTitle" component="span" noWrap sx={{ maxWidth: 1 }}>
                 {current.label}
@@ -382,7 +389,7 @@ export default function MobileStoryNav({
             </Typography>
           </Stack>
           <IconButton
-            aria-label="Close chapters"
+            aria-label="Close sections"
             onClick={() => setSheetOpen(false)}
             sx={{ color: 'common.white', bgcolor: 'base.500' }}
           >
@@ -392,7 +399,7 @@ export default function MobileStoryNav({
 
         <Box
           component="ol"
-          aria-label="Chapters"
+          aria-label="Sections"
           sx={{ listStyle: 'none', m: 0, mt: jtSpacing.gap.sm, px: jtSpacing.gap.sm, py: 0 }}
         >
           {chapters.map(({ anchor, label, chapter }, index) => {
@@ -407,7 +414,7 @@ export default function MobileStoryNav({
                     width: 1,
                     minHeight: 64,
                     display: 'grid',
-                    gridTemplateColumns: '36px minmax(0, 1fr) 28px',
+                    gridTemplateColumns: 'minmax(0, 1fr) 28px',
                     alignItems: 'center',
                     gap: jtSpacing.gap.sm,
                     px: jtSpacing.component.sm,
@@ -420,13 +427,6 @@ export default function MobileStoryNav({
                     '&:focus-visible': focusRing,
                   }}
                 >
-                  <Typography
-                    variant="numberBadge"
-                    component="span"
-                    sx={{ color: here ? 'common.black' : 'primary.main' }}
-                  >
-                    {String(index + 1).padStart(2, '0')}
-                  </Typography>
                   <Stack sx={{ minWidth: 0 }}>
                     <Typography variant="cardTitle" component="span">
                       {label}
@@ -555,6 +555,7 @@ export default function MobileStoryNav({
           <StoryMap
             scenario={scenario}
             selectedHabitatType={selectedHabitatType}
+            showTerritories={showTerritories}
             layout="fill"
             showLegend={mapSites.length === 0}
           />
@@ -575,18 +576,10 @@ export default function MobileStoryNav({
                 <FormControlLabel
                   key={site.key}
                   labelPlacement="start"
-                  control={
-                    <Switch
-                      checked={selectedHabitatType === site.key}
-                      onChange={() => toggleSite(site.key)}
-                    />
-                  }
+                  control={<Switch checked={isOn(site)} onChange={() => toggleSite(site)} />}
                   label={
                     <Stack direction="row" spacing={jtSpacing.gap.sm} sx={{ alignItems: 'center' }}>
-                      <ScenarioChip
-                        symbol={site.symbol}
-                        selected={selectedHabitatType === site.key}
-                      />
+                      <ScenarioChip symbol={site.symbol} selected={isOn(site)} />
                       <Typography variant="cardTitle" component="span">
                         {site.label}
                       </Typography>

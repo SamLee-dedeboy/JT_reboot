@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
 import type { ScenarioContent } from '@/content/scenarios'
 import { jtSpacing } from '@/theme'
 import { assetUrl } from '@/utils/baseUrl'
-import { storyGridColumns } from './storyLayout'
+import { storyContentColumns, storyGridColumns } from './storyLayout'
 
 /** Where the scenario sits among the five, for stepping between them without the tabs. */
 export interface ScenarioSteps {
@@ -74,8 +74,9 @@ export default function StoryHero({
       <Container
         maxWidth={false}
         sx={{
-          width: '90dvw',
-          px: 0,
+          // On a phone, the same gutter as the story below
+          width: { xs: 1, sm: '90dvw' },
+          px: { xs: jtSpacing.component.md, sm: 0 },
           py: { xs: jtSpacing.section.md, md: jtSpacing.section.lg },
           display: 'grid',
           gridTemplateColumns: storyGridColumns,
@@ -85,7 +86,7 @@ export default function StoryHero({
         <Stack
           spacing={jtSpacing.gap.md}
           sx={{
-            gridColumn: { lg: '2 / 4' },
+            gridColumn: storyContentColumns,
             maxWidth: jtSpacing.paragraphMaxWidth.default,
           }}
         >

@@ -17,6 +17,7 @@ export const typeGroups: Array<{ label: string; variants: Record<string, TypeSam
       h5: { sample: 'Who it looks at', use: 'Small headings' },
       editorialEmphasis: { sample: 'Who gains, and who loses', use: 'Pull-out lines' },
       eyebrow: { sample: 'Evaluation · 02', use: 'Above titles; top-level rail items' },
+      loaderLabel: { sample: 'Loading...', use: 'The home map loading screen' },
     },
   },
   {

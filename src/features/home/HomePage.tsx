@@ -2,6 +2,8 @@ import { Box, useMediaQuery, useTheme } from '@mui/material'
 import { lazy, Suspense } from 'react'
 import { HOME_PHOTOS, HOME_RAIL_ITEMS } from '@/content/home'
 import { Footer, Navbar, NavRail, RailGrid, SectionTabs } from '@/ui'
+import HeroFrame from './components/HeroFrame'
+import HeroMapLoader from './components/HeroMapLoader'
 import HomeImagePanel from './components/HomeImagePanel'
 import { FuturesPanel, StakesPanel, WhatIfPanel, WorksPanel } from './components/HomePanels'
 import PanelSlant from './components/PanelSlant'
@@ -50,15 +52,9 @@ export default function HomePage() {
           >
             <Suspense
               fallback={
-                <Box
-                  component="section"
-                  id="top"
-                  sx={{
-                    width: '100%',
-                    height: navigation.belowBar('100svh').md,
-                    bgcolor: 'brand.base',
-                  }}
-                />
+                <HeroFrame>
+                  <HeroMapLoader />
+                </HeroFrame>
               }
             >
               <HeroMap />

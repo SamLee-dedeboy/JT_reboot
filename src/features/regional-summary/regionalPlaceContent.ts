@@ -81,7 +81,12 @@ export const regionalPlaceOrder: Record<string, string[]> = {
  * Pattern IDs intentionally omitted from the public regional-summary experience.
  * Keep the source evidence intact and curate unusually short or misleading events here.
  */
-export const excludedRegionalPatternIds = new Set(['franks_tract_bf_closure_2'])
+export const excludedRegionalPatternIds = new Set([
+  'franks_tract_bf_closure_2',
+  // A Tunnel: Central Delta's brief fresher start in Oct 2018, at current and higher sea level
+  'refresh|current|tunnel|central_delta|2018-10-07|2018-11-01|fresher',
+  'refresh|slr|tunnel|central_delta|2018-10-07|2018-11-02|fresher',
+])
 
 export function sortRegionalPlaces(scenarioSlug: string, places: RegionalPlace[]) {
   const order = regionalPlaceOrder[scenarioSlug]

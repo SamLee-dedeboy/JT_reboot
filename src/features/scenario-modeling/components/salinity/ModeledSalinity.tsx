@@ -1,10 +1,11 @@
 import { Box, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { jtSpacing } from '@/theme'
+import { approachOf, implementationDetails, modelingApproaches } from '@/content/modeling'
 import { adaptationScenarios } from '@/content/scenarios'
 import { outflowResultVariations } from './outflowVariations'
 import { Segmented } from '@/ui'
-import ChoiceCards from './ChoiceCards'
+import ChoiceCards from '../shared/ChoiceCards'
 import { explorerHref } from './explorerLinks'
 import ModelingResults from './ModelingResults'
 
@@ -21,7 +22,12 @@ interface SalinityOption {
 const outflowCardLabels = { decrease: '−10% Delta outflow', increase: '+30% Delta outflow' }
 
 /** Every modeled future, grouped the way the modeling step introduces them. */
-const optionGroups: { id: string; title: string; options: SalinityOption[] }[] = [
+type SalinityGroup = { id: string; title: string } & (
+  | { options: SalinityOption[] }
+  | { subgroups: { id: string; title: string; options: SalinityOption[] }[] }
+)
+
+const optionGroups: SalinityGroup[] = [
   {
     id: 'outflow',
     title: 'Outflow variations',
@@ -37,19 +43,34 @@ const optionGroups: { id: string; title: string; options: SalinityOption[] }[] =
   {
     id: 'adaptation',
     title: 'Adaptation scenarios',
-    options: adaptationScenarios.map((scenario) => ({
-      id: scenario.slug,
-      label: scenario.title,
-      title: scenario.title,
-      scenarioSlug: scenario.slug,
-      explorerHref: explorerHref({ scenarioSlug: scenario.slug }),
+    // Split the way the ranking table splits them: changes to landscape, changes to water flow.
+    subgroups: modelingApproaches.map((approach) => ({
+      id: approach.id,
+      title: approach.changes,
+      options: adaptationScenarios
+        .filter(({ slug }) => {
+          const implementation = implementationDetails.find((item) => item.slug === slug)
+          return implementation && approachOf(implementation) === approach.id
+        })
+        .map((scenario) => ({
+          id: scenario.slug,
+          label: scenario.title,
+          title: scenario.title,
+          scenarioSlug: scenario.slug,
+          explorerHref: explorerHref({ scenarioSlug: scenario.slug }),
+        })),
     })),
   },
 ]
 
-const options = optionGroups.flatMap((group) => group.options)
+const options = optionGroups.flatMap((group) =>
+  'subgroups' in group ? group.subgroups.flatMap(({ options }) => options) : group.options,
+)
 
 type SeaLevel = 'current' | 'rise'
+
+/** The page opens on Eco Machine. */
+const defaultOptionId = 'eco-machine'
 
 /** Modeling step: the simplified regional salinity view for any modeled future. */
 export default function ModeledSalinity({
@@ -59,7 +80,9 @@ export default function ModeledSalinity({
   showHeading?: boolean
   headingId?: string
 }) {
-  const [selectedId, setSelectedId] = useState(options[0].id)
+  const [selectedId, setSelectedId] = useState(
+    options.some(({ id }) => id === defaultOptionId) ? defaultOptionId : options[0].id,
+  )
   const selected = options.find(({ id }) => id === selectedId) ?? options[0]
   const [chosenSeaLevel, setChosenSeaLevel] = useState<SeaLevel>('current')
   // The SCHISM outflow runs have no sea level rise version.

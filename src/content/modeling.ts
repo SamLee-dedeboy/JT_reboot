@@ -1,19 +1,35 @@
-// The modeling page's words and facts: its sections, the three baselines, how each future is
-// built, the models' outputs and simulation periods. src/features/scenario-modeling keeps layout.
+// The modeling pages' words and facts: the method page's sections, the three baselines, how each
+// future is built, the models' outputs and simulation periods. src/features/scenario-modeling keeps
+// layout.
 import { scenarioName, scenarioSlug } from './names'
 
-export const overviewNavigation = [
-  { id: 'how-modeled', label: 'How are scenarios modeled?' },
-  { id: 'shared-baseline', label: 'Three baselines', indent: true },
-  { id: 'outflow-variations', label: 'Outflow variations', indent: true },
-  { id: 'adaptation-scenarios', label: 'Adaptation scenarios', indent: true },
-  { id: 'modeled-salinity', label: 'Where salinity changes' },
-  { id: 'next-step', label: 'How scenarios are evaluated' },
+/** The rail on the method page (/scenarios/modeling/method). */
+export const methodNavigation = [
+  { id: 'approaches', label: 'Two ways to model a future' },
+  { id: 'scenarios', label: 'How each scenario is modeled' },
+  { id: 'shared-baseline', label: 'Three baselines' },
+  { id: 'models', label: 'The models behind the runs' },
+  { id: 'see-results', label: 'Saltier and fresher' },
 ] as const
 
+const outflowMethod =
+  'These runs apply a statistical change to the amount of Delta outflow through changes in exports.'
+
 export const outflowVariations = [
-  { id: 'plus30', group: 'outflow', label: '+30% Delta outflow' },
-  { id: 'minus10', group: 'outflow', label: '−10% Delta outflow' },
+  {
+    id: 'minus10',
+    group: 'outflow',
+    label: '−10% Delta outflow',
+    detailTitle: 'Less water flows out of the Delta',
+    lead: `${outflowMethod} A 10% decrease allows saltwater to move farther inland, potentially intensifying existing challenges for Delta communities, ecosystems, and water users.`,
+  },
+  {
+    id: 'plus30',
+    group: 'outflow',
+    label: '+30% Delta outflow',
+    detailTitle: 'More water flows out of the Delta',
+    lead: `${outflowMethod} A 30% increase generally pushes saltwater farther toward the ocean, potentially reducing salinity in the Delta.`,
+  },
 ] as const
 
 export const implementationDetails = [
@@ -59,16 +75,49 @@ export const implementationDetails = [
   },
 ] as const
 
-export const implementationGroups = [
+/** The two ways a future is modeled; every outflow variation and adaptation scenario is one. */
+export const modelingApproaches = [
   {
-    id: 'landscape',
-    title: 'Changes to landscape, compared with the Baseline',
+    id: 'geometry',
+    title: 'Geometry-based',
+    changes: 'Changes to landscape',
+    body: 'The model’s landscape changes: restored wetlands, landforms, and operable gates. Inflows stay the same.',
+    count: '3 adaptation scenarios, compared with Baseline',
+  },
+  {
+    id: 'flow',
+    title: 'Flow-based',
+    changes: 'Changes to water flow',
+    body: 'The landscape stays as it is and the water changes: how much flows out of the Delta, when Shasta Dam releases, or how much a tunnel diverts.',
+    count: '2 outflow variations and 2 adaptation scenarios',
+  },
+] as const
+
+/** Which approach each future takes, and the baseline it is read against. */
+export const approachOf = (future: Future) =>
+  future.group === 'landscape' ? ('geometry' as const) : ('flow' as const)
+
+export const baselineOf = (future: Future) =>
+  future.group === 'outflow'
+    ? scenarioName('hist')
+    : future.group === 'landscape'
+      ? 'Baseline'
+      : 'CalSim Baseline'
+
+/** Every future, grouped by approach, for the method page's picker. */
+export const futuresByApproach = [
+  {
+    id: 'geometry',
+    title: modelingApproaches[0].changes,
     options: implementationDetails.filter(({ group }) => group === 'landscape'),
   },
   {
     id: 'flow',
-    title: 'Changes to water flow, compared with CalSim Baseline',
-    options: implementationDetails.filter(({ group }) => group === 'flow'),
+    title: modelingApproaches[1].changes,
+    options: [
+      ...outflowVariations,
+      ...implementationDetails.filter(({ group }) => group === 'flow'),
+    ],
   },
 ]
 
@@ -117,6 +166,7 @@ export const baselineRows = [
     baseline: scenarioName('hist'),
     description: 'Current conditions modeled in SCHISM.',
     model: 'SCHISM',
+    approach: 'flow',
     changes: ['Amount of Delta outflow', 'through changes in exports'],
     group: 'outflow',
     scenarios: '2 outflow variations',
@@ -126,6 +176,7 @@ export const baselineRows = [
     description:
       'Current conditions modeled in RMA, including planned restoration at sites such as Little Egbert Tract and Prospect Island.',
     model: 'RMA',
+    approach: 'geometry',
     changes: ['Landscape'],
     group: 'landscape',
     scenarios: '3 adaptation scenarios',
@@ -135,6 +186,7 @@ export const baselineRows = [
     description:
       'Current conditions modeled in RMA on the same landscape as Baseline, driven by CalSim flows.',
     model: 'RMA',
+    approach: 'flow',
     changes: ['Water flow'],
     group: 'flow',
     scenarios: '2 adaptation scenarios',
@@ -199,13 +251,17 @@ export const simulationTimelines = {
   },
 } as const
 
-export type OverviewSectionId = (typeof overviewNavigation)[number]['id']
+export type MethodSectionId = (typeof methodNavigation)[number]['id']
 
 export type Implementation = (typeof implementationDetails)[number]
 
 export type ImplementationId = Implementation['id']
 
-export type Future = (typeof outflowVariations)[number] | Implementation
+export type OutflowVariation = (typeof outflowVariations)[number]
+
+export type Future = OutflowVariation | Implementation
+
+export type FutureId = Future['id']
 
 export type StationModel = keyof typeof simulationTimelines
 

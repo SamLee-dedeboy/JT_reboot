@@ -3,7 +3,7 @@ import { Box, IconButton, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import { Layer, Marker, Popup, Source, type LayerProps } from 'react-map-gl/mapbox'
-import RegionalPlaceMarker from './RegionalPlaceMarker'
+import RegionalPlaceMarker, { type RegionalLabelSide } from './RegionalPlaceMarker'
 import { getRegionalPlaceContent, type RegionalTextHighlight } from './regionalPlaceContent'
 import { regionalPatternIds } from './regionalPolygonPatterns'
 import {
@@ -15,6 +15,11 @@ import type { RegionalPlace } from './regionalSummaryData'
 import { regionalMapScales, type RegionalMapScale } from './regionalSummaryStyles'
 
 /* Map components shared by the kiosk explorer and the scenario results page. */
+
+/** Names moved to the pin's left, where the right would run into a neighbor's pin. */
+const labelSides: Partial<Record<string, RegionalLabelSide>> = {
+  suisun_bay: 'left',
+}
 
 /** Region polygons (wash, noise or stripe texture, outline) and their pins. */
 export function RegionalPlaceLayers({
@@ -98,6 +103,7 @@ export function RegionalPlaceLayers({
             selected={selectedPlaceId === region.id}
             onSelect={() => onSelectPlace(region)}
             scale={scale}
+            labelSide={labelSides[region.id]}
           />
         </Marker>
       ))}

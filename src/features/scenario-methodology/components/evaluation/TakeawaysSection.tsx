@@ -20,7 +20,7 @@ export default function TakeawaysSection() {
         variant="body1"
         sx={{ mt: jtSpacing.gap.md, color: 'base.100', maxWidth: '78ch' }}
       >
-        Choose a scenario to see key takeaways from all five evaluation criteria in one place.
+        Choose a scenario to see key takeaways from the evaluation criteria in one place.
       </Typography>
       <ActionButton
         label="Explore scenario takeaways"

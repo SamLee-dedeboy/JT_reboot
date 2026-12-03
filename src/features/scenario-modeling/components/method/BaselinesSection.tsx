@@ -4,8 +4,8 @@ import { Box, Stack, Typography } from '@mui/material'
 import type { Future } from '@/content/modeling'
 import { jtSpacing } from '@/theme'
 import BaselineTable from './BaselineTable'
-import { KeyPhrase, SubsectionHeading } from './sectionParts'
-import { sectionSx } from './sectionStyles'
+import { KeyPhrase, SectionHeading } from './sectionParts'
+import { sectionSx } from '../shared/sectionStyles'
 
 const baselineNotes = [
   {
@@ -33,7 +33,7 @@ export default function BaselinesSection({
       aria-labelledby="shared-baseline-title"
       sx={sectionSx}
     >
-      <SubsectionHeading
+      <SectionHeading
         id="shared-baseline-title"
         title={
           <>
@@ -48,7 +48,7 @@ export default function BaselinesSection({
         with no outflow variation or adaptation scenario applied. Only the modeling differs. Each
         scenario is read against the baseline modeled the same way, so{' '}
         <KeyPhrase>the difference reflects the one thing that scenario changes</KeyPhrase>.
-      </SubsectionHeading>
+      </SectionHeading>
       <BaselineTable onSelectFuture={onSelectFuture} />
       <Box
         sx={{

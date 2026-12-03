@@ -7,7 +7,7 @@ import {
   newGreenWatershedAreas,
   tunnelDiversionRules,
 } from '@/content/modeling'
-import { textMaxWidth } from './sectionStyles'
+import { textMaxWidth } from '../shared/sectionStyles'
 import ScenarioMap from './ScenarioMap'
 
 /** Restoration already counted in the baselines, so it is not a change in either future. */

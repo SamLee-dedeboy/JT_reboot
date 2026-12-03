@@ -1,11 +1,13 @@
 // Land cover change for the nine scenarios: forest cover lost to the left of zero, meadow
-// wetland, marsh and riparian habitat gained to the right. Drawn at the container's pixel
-// width so its labels keep the site's type sizes.
-import { Box, Stack, Typography, useTheme } from '@mui/material'
+// wetland, marsh and riparian habitat gained to the right, each range named by its
+// restoration level.
+import { Box, Stack, Typography } from '@mui/material'
 import { chart, palette } from '@/theme'
 import { ChartTitle } from './ChangeRangeChart'
-import { LOSS_COLOR, MIN_CHART_WIDTH, compactNumber, useElementWidth } from './chartUtils'
+import { LOSS_COLOR, compactNumber } from './chartUtils'
 import { HABITAT_META, LEVEL_LABELS, PRIORITIES, RESTORATION_LEVELS, landscapeOf } from './habitats'
+import { priorityGroupFocus, scenarioRowFocus, type ScenarioFocus } from './scenarioFocus'
+import RangePlot, { type RangePlotRow } from './RangePlot'
 import type { WatershedOutcome, WatershedOutcomeMetric } from './types'
 
 type Category = 'forest' | 'meadow' | 'marsh' | 'riparian'
@@ -71,40 +73,93 @@ function LegendItem({ color, label, range }: { color: string; label: string; ran
   )
 }
 
-export default function LandCoverChart({ outcomes }: { outcomes: WatershedOutcome[] }) {
-  const theme = useTheme()
-  const [containerRef, containerWidth] = useElementWidth(960)
+/** Scale positions: forest loss fills the left half, habitat gains the right. */
+const forestAt = (value: number) =>
+  0.5 - (Math.min(Math.abs(value), FOREST_EXTENT) / FOREST_EXTENT) * 0.5
+const habitatAt = (value: number) =>
+  0.5 + (Math.min(Math.max(value, 0), HABITAT_EXTENT) / HABITAT_EXTENT) * 0.5
 
-  const axisType = theme.typography.chartAxis
-  const labelType = theme.typography.chartLabel
-  const valueType = theme.typography.chartValue
-  const axisFont = String(axisType.fontFamily ?? theme.typography.fontFamily)
-  const labelFont = String(labelType.fontFamily ?? theme.typography.fontFamily)
-  const valueFont = String(valueType.fontFamily ?? theme.typography.fontFamily)
-  const halo = { paintOrder: 'stroke' as const, stroke: palette.base[800], strokeWidth: 5 }
-
-  const width = Math.max(containerWidth, MIN_CHART_WIDTH)
-  const labelWidth = width * 0.2
-  const scaleWidth = (width - labelWidth - 48) / 2
-  const zeroX = labelWidth + scaleWidth
-  const chartRight = zeroX + scaleWidth
-  const plotTop = 84
-  const levelGap = 20
-  const categoryGap = 80
-  const groupHeight = 18 + CATEGORIES.length * categoryGap
-  const height = plotTop + PRIORITIES.length * groupHeight
-
-  const forestX = (value: number) => zeroX - (Math.abs(value) / FOREST_EXTENT) * scaleWidth
-  const habitatX = (value: number) => zeroX + (Math.max(value, 0) / HABITAT_EXTENT) * scaleWidth
+export default function LandCoverChart({
+  outcomes,
+  focus,
+}: {
+  outcomes: WatershedOutcome[]
+  /** The scenario followed through the charts, if any. */
+  focus?: ScenarioFocus
+}) {
   const recordFor = (priority: string, level: string, metric: WatershedOutcomeMetric) =>
     outcomes.find(
       (record) =>
         record.level === level && record.priority === priority && record.metric === metric,
     )
 
+  const rows: RangePlotRow[] = PRIORITIES.flatMap((priority) => {
+    const meta = HABITAT_META[landscapeOf(priority)]
+    return [
+      {
+        kind: 'group' as const,
+        key: priority,
+        label: `Prioritize ${meta.label}`,
+        color: meta.baseColor,
+        focus: priorityGroupFocus(focus, priority),
+      },
+      ...CATEGORIES.flatMap((category): RangePlotRow[] => [
+        {
+          kind: 'subgroup',
+          key: `${priority}-${category.key}`,
+          label: category.label,
+          color: category.color,
+          focus: priorityGroupFocus(focus, priority),
+        },
+        ...RESTORATION_LEVELS.map((level, levelIndex): RangePlotRow => {
+          const shade = category.shades[levelIndex]
+          const record = recordFor(priority, level, category.metric)
+          const scenario = `${LEVEL_LABELS[level]} restoration, prioritize ${meta.label.toLowerCase()}`
+          const base = {
+            kind: 'row' as const,
+            key: `${priority}-${category.key}-${level}`,
+            label: LEVEL_LABELS[level],
+            color: shade,
+            focus: scenarioRowFocus(focus, { priority, level }),
+            focusColor: meta.baseColor,
+            onSelect: focus && (() => focus.onPick({ priority, level })),
+          }
+          if (!record) return base
+          if (category.key === 'forest') {
+            const lessLoss = Math.max(record.low, record.high)
+            const moreLoss = Math.min(record.low, record.high)
+            return {
+              ...base,
+              mark: {
+                from: forestAt(moreLoss),
+                to: forestAt(lessLoss),
+                fromLabel: compactNumber(moreLoss),
+                toLabel: compactNumber(lessLoss),
+                color: shade,
+                description: `${scenario}: forest cover ${compactNumber(moreLoss)} to ${compactNumber(lessLoss)} acres`,
+              },
+            }
+          }
+          return {
+            ...base,
+            mark: {
+              from: habitatAt(record.low),
+              to: habitatAt(record.low),
+              toLabel: compactNumber(record.low),
+              color: shade,
+              description: `${scenario}: ${category.label.toLowerCase()} ${compactNumber(record.low)} acres`,
+            },
+          }
+        }),
+      ]),
+    ]
+  })
+
   return (
-    <Box>
-      <ChartTitle title="Land cover change" unit="acres" />
+    <Box component="figure" sx={{ m: 0 }}>
+      <Box component="figcaption">
+        <ChartTitle title="Land cover change" unit="acres" />
+      </Box>
       <Stack
         direction="row"
         useFlexGap
@@ -119,203 +174,26 @@ export default function LandCoverChart({ outcomes }: { outcomes: WatershedOutcom
           />
         ))}
       </Stack>
-
-      <Box ref={containerRef} sx={{ overflowX: 'auto' }}>
-        <svg
-          width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-labelledby="land-cover-title land-cover-description"
-          style={{ display: 'block' }}
-        >
-          <title id="land-cover-title">Land cover change for the nine scenarios</title>
-          <desc id="land-cover-description">
-            {RESTORATION_LEVELS.map((level) => LEVEL_LABELS[level]).join(', ')} restoration within
-            each prioritized landscape. Forest cover change is a low-to-high range to the left of
-            zero; meadow, marsh and riparian habitat gains are points to the right.
-          </desc>
-
-          <text
-            x={zeroX - 14}
-            y={18}
-            textAnchor="end"
-            fill={LOSS_COLOR}
-            fontFamily={labelFont}
-            fontSize={String(labelType.fontSize)}
-            fontWeight={labelType.fontWeight}
-            letterSpacing={String(labelType.letterSpacing)}
-          >
-            ← FOREST COVER CHANGE
-          </text>
-          <text
-            x={zeroX + 14}
-            y={18}
-            fill={palette.base[200]}
-            fontFamily={labelFont}
-            fontSize={String(labelType.fontSize)}
-            fontWeight={labelType.fontWeight}
-            letterSpacing={String(labelType.letterSpacing)}
-          >
-            HABITAT COVER CHANGE →
-          </text>
-
-          {[
-            ...FOREST_TICKS.map((tick) => ({ tick, x: forestX(tick), color: LOSS_COLOR })),
-            ...HABITAT_TICKS.map((tick) => ({
-              tick,
-              x: habitatX(tick),
-              color: palette.base[200],
-            })),
-          ].map(({ tick, x, color }) => (
-            <g key={tick}>
-              <line
-                x1={x}
-                x2={x}
-                y1={plotTop - 12}
-                y2={height}
-                stroke={theme.palette.base[300]}
-                strokeOpacity={0.35}
-              />
-              <text
-                x={x}
-                y={plotTop - 22}
-                textAnchor="middle"
-                fill={color}
-                fontFamily={axisFont}
-                fontSize={String(axisType.fontSize)}
-              >
-                {compactNumber(tick)}
-              </text>
-            </g>
-          ))}
-          <line
-            x1={zeroX}
-            x2={zeroX}
-            y1={plotTop - 12}
-            y2={height}
-            stroke={palette.base[50]}
-            strokeOpacity={0.45}
-            strokeDasharray="4 5"
-          />
-
-          {PRIORITIES.map((priority, priorityIndex) => {
-            const groupY = plotTop + priorityIndex * groupHeight
-            const meta = HABITAT_META[landscapeOf(priority)]
-            return (
-              <g key={priority}>
-                <text
-                  x={0}
-                  // Between the Meadows and Marsh rows, clear of both labels
-                  y={groupY + 18 + 1.5 * categoryGap + levelGap}
-                  dominantBaseline="middle"
-                  fill={meta.baseColor}
-                  fontFamily={labelFont}
-                  fontSize={String(labelType.fontSize)}
-                  fontWeight={labelType.fontWeight}
-                  letterSpacing={String(labelType.letterSpacing)}
-                >
-                  PRIORITIZE {meta.label.toUpperCase()}
-                </text>
-
-                {CATEGORIES.map((category, categoryIndex) => {
-                  const categoryY = groupY + 18 + categoryIndex * categoryGap
-                  const isForest = category.key === 'forest'
-                  return (
-                    <g key={category.key}>
-                      <text
-                        x={isForest ? zeroX + 14 : zeroX - 14}
-                        // Forests sits on the maximum row, whose values lie far from zero
-                        y={categoryY + (isForest ? 2 : 1) * levelGap}
-                        dominantBaseline="middle"
-                        textAnchor={isForest ? 'start' : 'end'}
-                        fill={palette.base[200]}
-                        fontFamily={axisFont}
-                        fontSize={String(axisType.fontSize)}
-                      >
-                        {category.label}
-                      </text>
-
-                      {RESTORATION_LEVELS.map((level, levelIndex) => {
-                        const y = categoryY + levelIndex * levelGap
-                        const shade = category.shades[levelIndex]
-                        const record = recordFor(priority, level, category.metric)
-                        const valueLabel = {
-                          y,
-                          dominantBaseline: 'middle' as const,
-                          fill: shade,
-                          fontFamily: valueFont,
-                          fontSize: String(valueType.fontSize),
-                          fontWeight: valueType.fontWeight,
-                          ...halo,
-                        }
-
-                        if (isForest) {
-                          const lessLoss = Math.max(record?.low ?? 0, record?.high ?? 0)
-                          const moreLoss = Math.min(record?.low ?? 0, record?.high ?? 0)
-                          const startX = forestX(moreLoss)
-                          const endX = forestX(lessLoss)
-                          return (
-                            <g key={level}>
-                              <title>
-                                {LEVEL_LABELS[level]} restoration · forest cover{' '}
-                                {compactNumber(moreLoss)} to {compactNumber(lessLoss)} acres
-                              </title>
-                              <line
-                                x1={startX}
-                                x2={endX}
-                                y1={y}
-                                y2={y}
-                                stroke={shade}
-                                strokeWidth={3}
-                                strokeLinecap="round"
-                              />
-                              <circle cx={startX} cy={y} r={3.5} fill={shade} />
-                              <circle cx={endX} cy={y} r={3.5} fill={shade} />
-                              <text x={startX - 9} textAnchor="end" {...valueLabel}>
-                                {compactNumber(moreLoss)}
-                              </text>
-                              <text x={endX + 9} {...valueLabel}>
-                                {compactNumber(lessLoss)}
-                              </text>
-                            </g>
-                          )
-                        }
-
-                        const value = record?.low ?? 0
-                        const x = habitatX(value)
-                        return (
-                          <g key={level}>
-                            <title>
-                              {LEVEL_LABELS[level]} restoration · {category.label}{' '}
-                              {compactNumber(value)} acres
-                            </title>
-                            <circle cx={x} cy={y} r={6} fill={shade} />
-                            <text x={x + 10} {...valueLabel}>
-                              {compactNumber(value)}
-                            </text>
-                          </g>
-                        )
-                      })}
-                    </g>
-                  )
-                })}
-
-                {priorityIndex < PRIORITIES.length - 1 && (
-                  <line
-                    x1={0}
-                    x2={chartRight}
-                    y1={groupY + groupHeight}
-                    y2={groupY + groupHeight}
-                    stroke={palette.base[300]}
-                    strokeOpacity={0.6}
-                  />
-                )}
-              </g>
-            )
-          })}
-        </svg>
-      </Box>
+      <RangePlot
+        rows={rows}
+        ticks={[
+          ...FOREST_TICKS.map((tick) => ({
+            at: forestAt(tick),
+            label: compactNumber(tick),
+            color: LOSS_COLOR,
+          })),
+          { at: 0.5, label: '0' },
+          ...HABITAT_TICKS.map((tick) => ({ at: habitatAt(tick), label: compactNumber(tick) })),
+        ]}
+        zeroAt={0.5}
+        zoneLabels={{
+          left: 'Forest cover change',
+          leftColor: LOSS_COLOR,
+          right: 'Habitat cover change',
+          rightColor: palette.base[200],
+        }}
+        ariaLabel="Land cover change for the nine scenarios, in acres. Forest cover change is a low-to-high range left of zero; meadow, marsh and riparian habitat gains are points right of zero."
+      />
     </Box>
   )
 }

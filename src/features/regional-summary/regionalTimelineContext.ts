@@ -1,4 +1,5 @@
 import {
+  aTunnelDiversionPeriods,
   bolsterGateClosures,
   callingOnReservesReleasePeriods,
   WATER_YEAR_START,
@@ -33,18 +34,10 @@ const drySeasonPeriods: readonly RegionalTimelineContextPeriod[] = [
 ]
 
 /** Edit the scenario-specific contextual bands displayed above the salinity events here. */
+/** The same operating schedules apply with and without sea level rise. */
 export function getRegionalTimelineContextPeriods(
   scenarioSlug: string,
-  seaLevelRise = false,
 ): readonly RegionalTimelineContextPeriod[] {
-  // Like the explorer's sea level rise modes: the operating dates describe current conditions.
-  if (
-    seaLevelRise &&
-    (scenarioSlug === 'bolster-and-fortify' || scenarioSlug === 'calling-on-reserves')
-  ) {
-    return []
-  }
-
   if (scenarioSlug === 'bolster-and-fortify') return bolsterGateClosures
 
   if (scenarioSlug === 'calling-on-reserves') {
@@ -53,6 +46,9 @@ export function getRegionalTimelineContextPeriods(
       period.id === 'higher-2019-09' ? { ...period, label: '' } : period,
     )
   }
+
+  // When the tunnel draws water at the north Delta intakes, as charted on the method page.
+  if (scenarioSlug === 'a-tunnel') return aTunnelDiversionPeriods
 
   if (scenarioSlug === 'new-green-watershed' || scenarioSlug === 'eco-machine') {
     return drySeasonPeriods

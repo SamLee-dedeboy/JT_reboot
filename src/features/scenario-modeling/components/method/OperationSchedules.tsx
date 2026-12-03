@@ -1,9 +1,9 @@
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { Box, Tooltip, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-import gateSchedule from '../../../../public/data/operations/bolster-and-fortify-gate-schedule.json'
-import releaseSchedule from '../../../../public/data/operations/calling-on-reserves-release-schedule.json'
-import diversionSchedule from '../../../../public/data/operations/a-tunnel-diversion-schedule.json'
+import gateSchedule from '../../../../../public/data/operations/bolster-and-fortify-gate-schedule.json'
+import releaseSchedule from '../../../../../public/data/operations/calling-on-reserves-release-schedule.json'
+import diversionSchedule from '../../../../../public/data/operations/a-tunnel-diversion-schedule.json'
 import { waterYearColor } from './styles'
 import { WATER_YEAR_START } from '@/content/modelRuns'
 

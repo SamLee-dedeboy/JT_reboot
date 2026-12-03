@@ -74,32 +74,40 @@ export const currentSections: Record<string, UISection[]> = {
     },
   ],
   '/scenarios/modeling': [
-    { label: 'Hero' },
+    { label: 'Hero', detail: 'Where does salinity get saltier and fresher?' },
     {
-      label: 'How are scenarios modeled?',
-      children: [
-        { label: 'Three baselines for Business as Usual' },
-        {
-          label: 'Outflow variations',
-          detail: 'Stations, simulation time, what is modeled, how each future is built',
-        },
-        {
-          label: 'Adaptation scenarios',
-          detail: 'Stations, simulation time, what is modeled, how each future is built',
-        },
-      ],
-    },
-    {
-      label: 'Where does salinity change?',
-      detail: 'Pick a future: saltier and fresher places, then the timeline',
+      label: 'Pick a future',
+      detail:
+        'Outflow variations; adaptation scenarios by landscape or flow changes; the map, then the timeline',
       to: '/pages/scenario-explorer',
     },
     {
+      label: 'How are scenarios modeled?',
+      detail: 'Card: geometry-based and flow-based',
+      to: '/scenarios/modeling/method',
+    },
+    {
       label: 'How are scenarios evaluated?',
-      children: [
-        { label: 'How scenarios are evaluated', to: '/scenarios/evaluation' },
-        { label: 'Explore the regional summary', to: '/pages/regional-summary' },
-      ],
+      detail: 'Card',
+      to: '/scenarios/evaluation',
+    },
+  ],
+  '/scenarios/modeling/method': [
+    { label: 'Hero', detail: 'Breadcrumb back to the results', to: '/scenarios/modeling' },
+    { label: 'Two ways to model a future', detail: 'Geometry-based and flow-based' },
+    {
+      label: 'How each scenario is modeled',
+      detail: 'Pick a future: its approach, baseline, and how it is built',
+    },
+    { label: 'Three baselines for Business as Usual', detail: 'Table and two notes' },
+    {
+      label: 'The models behind the runs',
+      detail: 'SCHISM and RMA: stations, simulation time, outputs',
+    },
+    {
+      label: 'Where does salinity get saltier and fresher?',
+      detail: 'Back to the results',
+      to: '/scenarios/modeling',
     },
   ],
   '/scenarios/evaluation': [

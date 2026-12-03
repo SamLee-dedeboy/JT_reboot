@@ -21,7 +21,8 @@ export default function PageHero({
   image?: string
   crumbs?: Array<{ label: string; to: string }>
   eyebrow?: string
-  title: string
+  /** Plain text, or text with colored words. */
+  title: ReactNode
   /** Plain text, or text with emphasis. */
   summary: ReactNode
   /** Team color for the eyebrow and title; defaults to the theme's own colors. */
@@ -89,7 +90,8 @@ export default function PageHero({
             }}
           >
             {icon}
-            {title}
+            {/* One flex item, so a title with colored words wraps as a single line of text. */}
+            <span>{title}</span>
           </Typography>
           <Typography variant={summaryVariant} sx={{ color: 'base.50', whiteSpace: 'pre-line' }}>
             {summary}

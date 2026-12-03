@@ -1,6 +1,6 @@
 import type { ExpressionSpecification } from 'mapbox-gl'
 import { useEffect, useState } from 'react'
-import { Layer, Source, useMap } from 'react-map-gl/mapbox'
+import { Layer, Source, useMap, type LayerProps } from 'react-map-gl/mapbox'
 import { map } from '@/theme'
 import { layersBySlug, type MapScope } from './config'
 import { registerScenarioMarkers, registerScenarioPatterns, scenarioMarkerIds } from './patterns'
@@ -73,6 +73,30 @@ export default function Layers({
 
             if ((isPatternLayer || isMarkerLayer) && !patternsReady) return null
 
+            // All the source's layers draw; selecting one dims the others
+            if (source.highlightsLayers && activeLayer.type === 'fill') {
+              const keyOf = (item: LayerProps) =>
+                'metadata' in item
+                  ? (item.metadata as { selectionKey?: string } | undefined)?.selectionKey
+                  : undefined
+              const layerKeys = source.layers.map(keyOf)
+              const dimmed =
+                selectedHabitatType != null &&
+                layerKeys.includes(selectedHabitatType) &&
+                keyOf(activeLayer) !== selectedHabitatType
+              return (
+                <Layer
+                  {...activeLayer}
+                  key={layer.id}
+                  paint={{
+                    ...activeLayer.paint,
+                    'fill-opacity': dimmed ? 0.15 : (activeLayer.paint?.['fill-opacity'] ?? 1),
+                    'fill-opacity-transition': { duration: map.scenarios.layerFadeDurationMs },
+                  }}
+                />
+              )
+            }
+
             if (source.activation === 'adaptation' && activeLayer.type === 'fill') {
               const isSelected = selectedHabitatType === source.selectionKey
               const visibleOpacity =
@@ -80,7 +104,7 @@ export default function Layers({
                   ? ([
                       'case',
                       ['==', ['get', source.selectableProperty], selectedHabitatType],
-                      isPatternLayer ? 0.95 : 0.68,
+                      isPatternLayer ? 0.95 : 0.85,
                       isPatternLayer ? 0.16 : 0.1,
                     ] as ExpressionSpecification)
                   : selectedHabitatType && source.selectionKey
@@ -100,18 +124,21 @@ export default function Layers({
                   paint={{
                     ...activeLayer.paint,
                     ...(!isPatternLayer && {
+                      // A source that colors its own features keeps them; selection only dims the rest.
                       'fill-color':
-                        selectedHabitatType && source.selectableProperty
-                          ? ([
-                              'case',
-                              ['==', ['get', source.selectableProperty], selectedHabitatType],
-                              map.scenarios.cartography.highlight,
-                              map.scenarios.cartography.mutedFeature,
-                            ] as ExpressionSpecification)
-                          : isSelected
-                            ? map.scenarios.cartography.highlight
-                            : (activeLayer.paint?.['fill-color'] ??
-                              map.scenarios.cartography.mutedFeature),
+                        source.selectableProperty && activeLayer.paint?.['fill-color'] != null
+                          ? activeLayer.paint['fill-color']
+                          : selectedHabitatType && source.selectableProperty
+                            ? ([
+                                'case',
+                                ['==', ['get', source.selectableProperty], selectedHabitatType],
+                                map.scenarios.cartography.highlight,
+                                map.scenarios.cartography.mutedFeature,
+                              ] as ExpressionSpecification)
+                            : isSelected
+                              ? map.scenarios.cartography.highlight
+                              : (activeLayer.paint?.['fill-color'] ??
+                                map.scenarios.cartography.mutedFeature),
                     }),
                     'fill-opacity': showAdaptationLayers ? visibleOpacity : 0,
                     'fill-opacity-transition': { duration: map.scenarios.layerFadeDurationMs },
@@ -133,9 +160,10 @@ export default function Layers({
                   key={layer.id}
                   paint={{
                     ...activeLayer.paint,
-                    'line-color': isSelected
-                      ? map.scenarios.cartography.highlight
-                      : (activeLayer.paint?.['line-color'] ?? map.scenarios.cartography.feature),
+                    'line-color':
+                      isSelected && !source.keepLineColorOnSelection
+                        ? map.scenarios.cartography.highlight
+                        : (activeLayer.paint?.['line-color'] ?? map.scenarios.cartography.feature),
                     'line-opacity': showAdaptationLayers ? visibleOpacity : 0,
                     'line-opacity-transition': { duration: map.scenarios.layerFadeDurationMs },
                     'line-width': source.preserveLineWidthOnSelection

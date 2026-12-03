@@ -1,6 +1,6 @@
 import { Box } from '@mui/material'
 import { useState } from 'react'
-import ChoiceCards from '@/features/scenario-modeling/components/ChoiceCards'
+import ChoiceCards from '@/features/scenario-modeling/components/shared/ChoiceCards'
 import { jtSpacing } from '@/theme'
 import {
   AccentPlateCard,

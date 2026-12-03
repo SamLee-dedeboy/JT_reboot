@@ -1,7 +1,7 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import { Box, Button, Stack, Typography, useTheme } from '@mui/material'
 import { Link } from 'react-router-dom'
-import { NEXT_STEPS } from '@/content/landing'
+import { NEXT_STEPS, NEXT_STEPS_LEAD } from '@/content/landing'
 
 /**
  * Its title, lead and steps use the same type as the other landing sections (h2 and body1;
@@ -43,10 +43,9 @@ export default function WhatsNextPanel() {
           }}
         >
           <Box component="span" sx={{ color: 'primary.main' }}>
-            Dive deeper into the scenarios
+            {NEXT_STEPS_LEAD.emphasis}
           </Box>{' '}
-          {'—'} see how each future is modeled, review how the criteria evaluate them, and compare
-          the scenarios from diverse perspectives through visualizations.
+          {'—'} {NEXT_STEPS_LEAD.body}
         </Typography>
 
         <Box

@@ -1,9 +1,15 @@
+import { useCallback, useEffect, useState } from 'react'
 import { useMediaQuery, useTheme, Box, Typography } from '@mui/material'
 import { motion } from 'framer-motion'
 import KeyboardDoubleArrowDownRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowDownRounded'
 import { HERO } from '@/content/home'
 import HeroSalinityMap from '@/map/hero/HeroSalinityMap'
-import { navigation, textOverImage } from '@/theme'
+import { textOverImage } from '@/theme'
+import HeroFrame from './HeroFrame'
+import HeroMapLoader from './HeroMapLoader'
+
+/** Lift the loader after this long even if tiles are still streaming (slow networks). */
+const LOADER_TIMEOUT_MS = 10000
 
 const mapContainerStyle = {
   position: 'absolute',
@@ -15,24 +21,20 @@ export default function HeroMap() {
   const theme = useTheme()
   const isMdUp = useMediaQuery(theme.breakpoints.up('md'))
   const [heroLedeLocation, heroLedeConditions] = HERO.lede.split(' amid ')
+  const [mapReady, setMapReady] = useState(false)
+  const handleMapReady = useCallback(() => setMapReady(true), [])
+
+  useEffect(() => {
+    const timeout = window.setTimeout(handleMapReady, LOADER_TIMEOUT_MS)
+    return () => window.clearTimeout(timeout)
+  }, [handleMapReady])
 
   return (
-    <Box
-      component="section"
-      id="top"
-      sx={{
-        position: 'sticky',
-        top: navigation.barHeight,
-        width: '100%',
-        height: navigation.belowBar('100svh'),
-        minHeight: { xs: 520, md: 600 },
-        overflow: 'hidden',
-        zIndex: 10,
-      }}
-    >
+    <HeroFrame>
       <Box sx={mapContainerStyle}>
-        <HeroSalinityMap />
+        <HeroSalinityMap onReady={handleMapReady} />
       </Box>
+      <HeroMapLoader visible={!mapReady} />
 
       <Box
         sx={{
@@ -139,6 +141,6 @@ export default function HeroMap() {
           </motion.div>
         </Box>
       </Box>
-    </Box>
+    </HeroFrame>
   )
 }

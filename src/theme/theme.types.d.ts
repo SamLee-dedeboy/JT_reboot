@@ -22,6 +22,7 @@ declare module '@mui/material/styles' {
     placeholderNote: CSSProperties
     columnHead: CSSProperties
     eyebrow: CSSProperties
+    loaderLabel: CSSProperties
     logo: CSSProperties
     logoHero: CSSProperties
     editorialEmphasis: CSSProperties
@@ -32,6 +33,7 @@ declare module '@mui/material/styles' {
     controlValue: CSSProperties
     navigationLabel: CSSProperties
     navigationSubLabel: CSSProperties
+    sectionBarLabel: CSSProperties
     navigationShortcut: CSSProperties
     captionProse: CSSProperties
     photoPanelText: CSSProperties
@@ -139,6 +141,7 @@ declare module '@mui/material/Typography' {
     placeholderNote: true
     columnHead: true
     eyebrow: true
+    loaderLabel: true
     logo: true
     logoHero: true
     editorialEmphasis: true
@@ -149,6 +152,7 @@ declare module '@mui/material/Typography' {
     controlValue: true
     navigationLabel: true
     navigationSubLabel: true
+    sectionBarLabel: true
     navigationShortcut: true
     captionProse: true
     photoPanelText: true

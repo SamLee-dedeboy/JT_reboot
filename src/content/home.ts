@@ -194,7 +194,7 @@ export const WORK_STEPS: WorkStep[] = [
   },
   {
     title: 'Scenario Modeling & Evaluation',
-    text: 'We model salinity, water temperature, and water age in adaptation scenarios, with and without sea level rise. Five criteria then examine what each future means for ecology, recreation, environmental justice, the economy, and eco-cultural outcomes.',
+    text: 'We model salinity, water temperature, and water age in adaptation scenarios, with and without sea level rise. Six criteria then examine what each future means for water quality and regulation, ecology, environmental justice, eco-cultural outcomes, recreation, and the economy.',
     links: [
       { label: 'Salinity modeling', href: '/scenarios/modeling' },
       { label: 'Evaluation criteria', href: '/scenarios/evaluation' },

@@ -76,6 +76,12 @@ export const navigation = {
   /** Where an in-page "On this page" rail pins: below the navbar and a sticky tab bar. */
   pageRailTop: 148,
   /**
+   * Where a scenario story's sticky header ends from lg up, in px: the navbar and the
+   * scenario tabs, and below xl the section bar under them. The story map pins here and a
+   * chapter lands here.
+   */
+  storyHeaderBottom: { lg: 164, xl: 110 },
+  /**
    * The section rail's width in px from lg up, for the rails that sit in a column beside
    * page content. NavRail sizes itself with it; `railColumn` is the same width as a grid
    * track, for a page's grid (or RailGrid) to hold the rail, or to line content up with it.

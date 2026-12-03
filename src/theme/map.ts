@@ -17,7 +17,9 @@ export const map = {
       fill: palette.brand.base,
       outline: '#5a636c',
     },
-    watershedRegion: palette.brand.primaryGreen,
+    // The watershed's sub-region outlines: plain white, matching their names (map.labels), so they
+    // read over the green forests, yellow meadows and blue floodplains drawn inside them.
+    watershedRegion: palette.common.white,
     indigenousTerritory: palette.accent.yellow,
   },
   scenarios: {
@@ -35,21 +37,23 @@ export const map = {
       // The marine salinity color as it renders at 85% over the hero basemap's water.
       oceanExtension: '#194165',
     },
+    // Land below sea level, shaded base.800 that deepens as the land sinks; laid over the
+    // Delta habitats, so subsided ground darkens whatever is restored on it.
     newGreenWatershedSubsidence: {
-      elevation0: 'rgba(0,0,0,0)',
-      elevationMinus5: 'rgba(96,120,128,0.2)',
-      elevationMinus10: 'rgba(96,120,128,0.4)',
-      elevationMinus15: 'rgba(96,120,128,0.6)',
-      elevationMinus20: 'rgba(96,120,128,0.8)',
-      elevationMinus25: '#607880',
+      elevation0: 'rgba(20,29,31,0)',
+      elevationMinus5: 'rgba(20,29,31,0.15)',
+      elevationMinus10: 'rgba(20,29,31,0.3)',
+      elevationMinus15: 'rgba(20,29,31,0.45)',
+      elevationMinus20: 'rgba(20,29,31,0.6)',
+      elevationMinus25: 'rgba(20,29,31,0.75)',
     },
+    // Each Delta habitat takes the elevation ramp's color for the land it restores.
     newGreenWatershedHabitats: {
-      soil: '#453caf',
-      transitional: '#7187e1',
-      tidal: '#5862d2',
-      riparian: '#dcb038',
-      fallback: palette.common.black,
-      outline: palette.common.black,
+      transitional: palette.elevation.upland,
+      tidal: palette.elevation.tidal,
+      soil: palette.elevation.subsided,
+      // Fish passage runs warm against the teal ramp so the channels read over every habitat.
+      riparian: palette.accent.orange,
     },
   },
   salinityAnimation: {

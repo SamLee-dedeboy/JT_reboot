@@ -133,7 +133,7 @@ function DesktopScenarioPanels() {
                     <OutflowPanel
                       variationKeys={['saltier', 'fresher']}
                       title={panel.title}
-                      description={panel.body}
+                      description={'body' in panel ? panel.body : undefined}
                       actionPlacement="shared"
                       expandOnInteraction={false}
                       showSectionLabel={false}
@@ -152,7 +152,7 @@ function DesktopScenarioPanels() {
                             variant="bodyLarge"
                             sx={{ color: 'common.white', maxWidth: '58ch' }}
                           >
-                            {panel.body}
+                            {'body' in panel ? panel.body : null}
                           </Typography>
                         </Stack>
                       }

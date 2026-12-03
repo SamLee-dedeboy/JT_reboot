@@ -3,11 +3,13 @@ import { jtSpacing } from '@/theme'
 import {
   baselineRows,
   implementationDetails,
+  modelingApproaches,
   outflowVariations,
   type Future,
 } from '@/content/modeling'
+import { approachColor } from './approachStyles'
 
-/** Comparison table: each baseline, its model, what its scenarios change, and the scenarios. */
+/** Comparison table: each baseline, its approach, what its scenarios change, and the scenarios. */
 export default function BaselineTable({
   onSelectFuture,
 }: {
@@ -27,8 +29,8 @@ export default function BaselineTable({
             <Box component="th" scope="col" sx={{ ...headSx, width: '32%' }}>
               Compared with
             </Box>
-            <Box component="th" scope="col" sx={{ ...headSx, width: '10%' }}>
-              Model
+            <Box component="th" scope="col" sx={{ ...headSx, width: '14%' }}>
+              Approach
             </Box>
             <Box component="th" scope="col" sx={{ ...headSx, width: '22%' }}>
               Changes
@@ -54,8 +56,12 @@ export default function BaselineTable({
                 </Typography>
               </Box>
               <Box component="td" sx={cellSx}>
-                <Typography variant="cardTitle" component="span">
-                  {row.model}
+                <Typography
+                  variant="cardTitle"
+                  component="span"
+                  sx={{ color: approachColor[row.approach] }}
+                >
+                  {modelingApproaches.find(({ id }) => id === row.approach)?.title}
                 </Typography>
               </Box>
               <Box component="td" sx={cellSx}>
