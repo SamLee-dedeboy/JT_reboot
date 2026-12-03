@@ -10,7 +10,8 @@ import LandingPage from '../features/scenario-narration/LandingPage'
 import BackgroundPage from '../features/scenario-narration/BackgroundPage'
 import KeyParametersPage from '../features/scenario-narration/KeyParametersPage'
 import StoryPage from '../features/scenario-narration/StoryPage'
-import ModelingPage from '../features/scenario-modeling/ModelingPage'
+import MethodPage from '../features/scenario-modeling/MethodPage'
+import SalinityPage from '../features/scenario-modeling/SalinityPage'
 import BaselineExploration from '../internal/BaselineExploration'
 import CoDesignTimelinePage from '../internal/CoDesignTimeline'
 import ScenarioTimeLapse from '../internal/ScenarioTimeLapse'
@@ -46,7 +47,8 @@ export default function AppRouter() {
       <Route path="/scenarios" element={<LandingPage />} />
       <Route path="/scenarios/background-context" element={<BackgroundPage />} />
       <Route path="/scenarios/key-parameters" element={<KeyParametersPage />} />
-      <Route path="/scenarios/modeling" element={<ModelingPage />} />
+      <Route path="/scenarios/modeling" element={<SalinityPage />} />
+      <Route path="/scenarios/modeling/method" element={<MethodPage />} />
       <Route path="/scenarios/evaluation" element={deferred(<EvaluationPage />)} />
       <Route path="/scenarios/evaluation/families" element={deferred(<FamiliesPage />)} />
       <Route path="/scenarios/evaluation/takeaways" element={deferred(<TakeawaysPage />)} />

@@ -14,13 +14,13 @@ import {
   valueFormat,
 } from './regionalTimeline'
 import type { RegionalPattern, RegionalPlace } from './regionalSummaryData'
+import { formatDateRange, utcDate } from './regionalDates'
 import { WATER_YEAR_START } from '@/content/modelRuns'
 
 interface RegionalStackedTimelineProps {
   scenarioSlug: string
   places: RegionalPlace[]
   provisional?: boolean
-  seaLevelRise?: boolean
   /** Region highlighted on the map; its row is emphasized here. */
   focusedPlaceId: string | null
   onFocusPlace: (placeId: string) => void
@@ -37,6 +37,7 @@ const legendDirections = [
 const contextSubjects: Record<string, string> = {
   'Higher release': 'Shasta Dam',
   'Gates closed': 'Franks Tract gates',
+  'Tunnel on': 'Tunnel',
   'Dry Season': 'Season',
 }
 
@@ -45,19 +46,7 @@ const mergeLabelsWithin = 12
 
 const bracketHeight = 5
 
-const dayFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
-const utcDate = (date: string) => new Date(`${date}T00:00:00Z`)
-
-function formatDateRange(start: string, end: string) {
-  const [from, to] = [utcDate(start), utcDate(end)]
-  const fromYear = from.getUTCFullYear() === to.getUTCFullYear() ? '' : `, ${from.getUTCFullYear()}`
-  return `${dayFormat.format(from)}${fromYear} to ${dayFormat.format(to)}, ${to.getUTCFullYear()}`
-}
 
 /** A period's dates, by month where it runs whole months. */
 function formatPeriod(start: string, end: string) {
@@ -90,41 +79,60 @@ function axisLabelSx(left: number, right: number) {
   return { left: `${center}%`, transform: 'translateX(-50%)', textAlign: 'center' as const }
 }
 
-/** Water years beneath the axis, with shorter names on phones; outflow runs on a later period. */
-function waterYears(scenarioSlug: string) {
+/** A water year's shade on the band, lighter for wetter years, as on the simulation timelines. */
+const waterYearTone = { wet: 'base.400', dry: 'base.500', critical: 'base.600' } as const
+
+interface WaterYear {
+  start: string
+  end: string
+  label: string
+  shortLabel: string
+  tone: keyof typeof waterYearTone
+  /** Too thin to hold its name: labeled above the band's end instead. */
+  labelOutside?: string
+}
+
+/** Water years as a band on the axis, with shorter names on phones; outflow runs on a later period. */
+function waterYears(scenarioSlug: string): WaterYear[] {
   return timelineDomain(scenarioSlug).isOutflowComparison
     ? [
         {
           start: WATER_YEAR_START.critical2021,
           end: WATER_YEAR_START.critical2022,
-          label: 'Critical water year 2021',
+          label: 'Critical 2021',
           shortLabel: 'Critical 2021',
+          tone: 'critical',
         },
         {
           start: WATER_YEAR_START.critical2022,
           end: '2022-01-01',
-          label: 'Critical water year 2022',
+          label: 'Critical 2022',
           shortLabel: '2022',
+          tone: 'critical',
         },
       ]
     : [
         {
           start: WATER_YEAR_START.wet2019,
           end: WATER_YEAR_START.dry2020,
-          label: 'Wet water year 2019',
+          label: 'Wet 2019',
           shortLabel: 'Wet',
+          tone: 'wet',
         },
         {
           start: WATER_YEAR_START.dry2020,
           end: WATER_YEAR_START.critical2021,
-          label: 'Dry water year 2020',
+          label: 'Dry 2020',
           shortLabel: 'Dry',
+          tone: 'dry',
         },
         {
           start: WATER_YEAR_START.critical2021,
           end: '2020-11-29',
           label: 'Critical 2021',
           shortLabel: 'Critical',
+          tone: 'critical',
+          labelOutside: 'Critical 2021, Oct–Nov 2020',
         },
       ]
 }
@@ -136,100 +144,110 @@ function signed(value: number, unit: string) {
 
 const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
-function EventStat({
-  label,
-  value,
-  caption,
-  color,
-}: {
-  label: string
-  value: string
-  caption?: string
-  color?: string
-}) {
-  return (
-    <Box sx={{ minWidth: 0 }}>
-      <Typography variant="columnHead" component="p" sx={{ mb: jtSpacing.gap.xs }}>
-        {label}
-      </Typography>
-      <Typography variant="statValue" component="p" sx={{ color }}>
-        {value}
-      </Typography>
-      {caption ? (
-        <Typography variant="body2" sx={{ mt: jtSpacing.gap.xs, color: 'base.100' }}>
-          {caption}
-        </Typography>
-      ) : null}
-    </Box>
-  )
-}
-
-/** The selected event: how much it differs, the EC behind that, and when it happened. */
+/**
+ * The selected event in two rows: the average difference (percent first, its EC in brackets)
+ * with the EC change noted beside it, then the date range with its qualifying days.
+ */
 function EventDetails({
-  placeName,
   pattern,
   evidence,
 }: {
-  placeName: string
   pattern: RegionalPattern
   evidence?: PatternEvidence
 }) {
   const reduceMotion = useReducedMotion()
   const color = pattern.direction === 'fresher' ? 'salinity.teal' : 'salinity.pink'
-  const difference =
-    pattern.differenceEc == null
-      ? 'Unavailable'
-      : [
-          signed(pattern.differenceEc, ' µS/cm'),
-          pattern.differencePct == null ? null : `(${signed(pattern.differencePct, '%')})`,
-        ]
-          .filter(Boolean)
-          .join(' ')
   const ec = (value: number | null) => (value == null ? '—' : valueFormat.format(value))
   const stations = evidence?.stationEvidence.stationCount ?? pattern.stationCount
   const qualifyingDays = pattern.qualifyingDays ?? pattern.durationDays
+  const ecDifference = pattern.differenceEc == null ? null : signed(pattern.differenceEc, ' µS/cm')
+
+  const rows = [
+    {
+      label: 'Average difference',
+      value:
+        pattern.differencePct != null ? (
+          <>
+            <Typography variant="statValue" component="span" sx={{ color }}>
+              {signed(pattern.differencePct, '%')}
+            </Typography>
+            {ecDifference ? (
+              <Typography variant="body1" component="span" sx={{ ml: jtSpacing.gap.sm }}>
+                ({ecDifference})
+              </Typography>
+            ) : null}
+          </>
+        ) : (
+          <Typography variant="body1" component="span" sx={{ color }}>
+            {ecDifference ?? 'Unavailable'}
+          </Typography>
+        ),
+      note: `${ec(pattern.baselineEc)} → ${ec(pattern.scenarioEc)} µS/cm${
+        stations == null ? '' : `, based on ${counted(stations, 'station')}`
+      }`,
+    },
+    {
+      label: 'Date range',
+      value: (
+        <Typography variant="statValue" component="span">
+          {pattern.startDate && pattern.endDate
+            ? formatDateRange(pattern.startDate, pattern.endDate)
+            : '—'}
+        </Typography>
+      ),
+      note: qualifyingDays == null ? null : counted(qualifyingDays, 'qualifying day'),
+    },
+  ]
 
   return (
     <Box
       component={motion.div}
-      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.42, ease: 'easeOut' }}
+      transition={{ duration: reduceMotion ? 0 : 0.32, ease: 'easeOut' }}
     >
-      <Typography variant="cardTitle" component="p" sx={{ mb: jtSpacing.gap.md }}>
-        {placeName} was{' '}
-        <Box component="span" sx={{ color }}>
-          {pattern.direction ?? 'different'}
-        </Box>
+      <Typography variant="cardTitle" component="p" sx={{ mb: jtSpacing.gap.sm }}>
+        {/* The place already heads the row above, so the title names only the change. */}
+        {pattern.direction ? (
+          <>
+            <Box component="span" sx={{ color }}>
+              {pattern.direction === 'fresher' ? 'Fresher' : 'Saltier'}
+            </Box>{' '}
+            than the baseline
+          </>
+        ) : (
+          'Different from the baseline'
+        )}
       </Typography>
+      {/* Label, value, then the note: on one line from sm up, the note under the value on phones */}
       <Box
+        component="dl"
         sx={{
+          m: 0,
           display: 'grid',
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            md: 'repeat(3, auto)',
-          },
-          justifyContent: 'space-between',
-          gap: { xs: jtSpacing.gap.md, md: jtSpacing.gap.lg },
+          gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', sm: 'auto auto minmax(0, 1fr)' },
+          alignItems: 'baseline',
+          columnGap: jtSpacing.gap.md,
+          rowGap: jtSpacing.gap.xs,
         }}
       >
-        <EventStat label="Average difference" value={difference} color={color} />
-        <EventStat
-          label="EC change"
-          value={`${ec(pattern.baselineEc)} → ${ec(pattern.scenarioEc)}`}
-          caption={stations == null ? 'µS/cm' : `µS/cm, based on ${counted(stations, 'station')}`}
-        />
-        <EventStat
-          label="Date range"
-          value={
-            pattern.startDate && pattern.endDate
-              ? formatDateRange(pattern.startDate, pattern.endDate)
-              : '—'
-          }
-          caption={
-            qualifyingDays == null ? undefined : `${counted(qualifyingDays, 'qualifying day')}`
-          }
-        />
+        {rows.map(({ label, value, note }) => (
+          <Box key={label} sx={{ display: 'contents' }}>
+            <Typography variant="columnHead" component="dt">
+              {label}
+            </Typography>
+            <Box component="dd" sx={{ m: 0 }}>
+              {value}
+            </Box>
+            <Typography
+              variant="body2"
+              component="dd"
+              sx={{ m: 0, color: 'base.100', gridColumn: { xs: 2, sm: 'auto' } }}
+            >
+              {note}
+            </Typography>
+          </Box>
+        ))}
       </Box>
     </Box>
   )
@@ -244,7 +262,6 @@ export default function RegionalStackedTimeline({
   scenarioSlug,
   places,
   provisional = false,
-  seaLevelRise = false,
   focusedPlaceId,
   onFocusPlace,
 }: RegionalStackedTimelineProps) {
@@ -252,11 +269,10 @@ export default function RegionalStackedTimeline({
   const reduceMotion = useReducedMotion()
   const evidence = usePatternEvidence()
   const domain = timelineDomain(scenarioSlug)
-  const contextPeriods = getRegionalTimelineContextPeriods(scenarioSlug, seaLevelRise)
+  const contextPeriods = getRegionalTimelineContextPeriods(scenarioSlug)
   const [selected, setSelected] = useState<{ pattern: RegionalPattern; placeId: string } | null>(
     null,
   )
-  const selectedPlace = places.find((place) => place.id === selected?.placeId)
 
   const directionColor = (direction: RegionalPattern['direction']) =>
     direction === 'fresher' ? theme.palette.salinity.teal : theme.palette.salinity.pink
@@ -276,12 +292,13 @@ export default function RegionalStackedTimeline({
     }
   }
   const years = waterYears(scenarioSlug)
+  const outsideLabel = years.find(({ labelOutside }) => labelOutside)?.labelOutside
   const guideEdges = contextPeriods.flatMap(({ startDate, endDate }) => [
     datePosition(startDate, domain),
     datePosition(endDate, domain),
   ])
 
-  const rowLabel = (children: ReactNode, alignSelf: 'start' | 'end') => (
+  const rowLabel = (children: ReactNode, alignSelf: 'start' | 'center' | 'end') => (
     <Typography variant="columnHead" sx={{ alignSelf, pr: 1 }}>
       {children}
     </Typography>
@@ -303,7 +320,7 @@ export default function RegionalStackedTimeline({
           alignItems: 'baseline',
           justifyContent: 'space-between',
           gap: jtSpacing.gap.md,
-          mb: jtSpacing.component.md,
+          mb: jtSpacing.gap.sm,
         }}
       >
         <Stack
@@ -317,7 +334,12 @@ export default function RegionalStackedTimeline({
           </Typography>
           {provisional ? <TagChip fill="primary.main" label="PROVISIONAL" /> : null}
         </Stack>
-        <Stack direction="row" spacing={jtSpacing.gap.md}>
+        {/* Phones only: from md the map's own key sits right above this timeline */}
+        <Stack
+          direction="row"
+          spacing={jtSpacing.gap.md}
+          sx={{ display: { xs: 'flex', md: 'none' } }}
+        >
           {directions.map(({ direction, label }) => (
             <Stack
               key={direction}
@@ -337,6 +359,10 @@ export default function RegionalStackedTimeline({
           ))}
         </Stack>
       </Box>
+
+      <Typography variant="body2" sx={{ mb: jtSpacing.component.md, color: 'base.100' }}>
+        Select a bar to see that event's details.
+      </Typography>
 
       <Box
         sx={{
@@ -482,8 +508,13 @@ export default function RegionalStackedTimeline({
                       component={motion.button}
                       nativeButton
                       aria-pressed={active}
-                      aria-label={`${place.name}: ${pattern.direction ?? 'changed'} from ${pattern.startDate} to ${pattern.endDate}`}
+                      aria-label={`${place.name}: ${pattern.direction ?? 'changed'}${pattern.startDate && pattern.endDate ? `, ${formatDateRange(pattern.startDate, pattern.endDate)}` : ''}`}
                       onClick={() => {
+                        // Selecting the open bar again closes its details
+                        if (active) {
+                          setSelected(null)
+                          return
+                        }
                         setSelected({ pattern, placeId: place.id })
                         onFocusPlace(place.id)
                       }}
@@ -511,9 +542,84 @@ export default function RegionalStackedTimeline({
                   )
                 })}
               </Box>
+              {/* The selected event opens under its own row */}
+              {selected && selected.placeId === place.id ? (
+                <Box
+                  sx={{
+                    gridColumn: '1 / -1',
+                    py: jtSpacing.gap.md,
+                    px: jtSpacing.gap.md,
+                    borderTop: 1,
+                    borderColor: 'border.subtle',
+                    bgcolor: 'translucent.100',
+                  }}
+                >
+                  <EventDetails
+                    key={selected.pattern.id}
+                    pattern={selected.pattern}
+                    evidence={evidence?.patterns[selected.pattern.id]}
+                  />
+                </Box>
+              ) : null}
             </Box>
           )
         })}
+
+        {/* Water years as one shaded band sitting on the axis, as on the simulation timelines */}
+        {outsideLabel ? (
+          <>
+            <Box />
+            <Typography
+              variant="captionSmall"
+              sx={{ justifySelf: 'end', mt: jtSpacing.gap.sm, mb: 0.5, whiteSpace: 'nowrap' }}
+            >
+              {outsideLabel}
+            </Typography>
+          </>
+        ) : null}
+        {rowLabel('Water year', 'center')}
+        <Box
+          sx={{
+            position: 'relative',
+            height: (theme) => theme.spacing(5),
+            mt: outsideLabel ? 0 : jtSpacing.gap.sm,
+          }}
+        >
+          {years.map(({ start, end, label, shortLabel, tone, labelOutside }, index) => {
+            const left = datePosition(start, domain)
+            const right = datePosition(end, domain)
+            return (
+              <Box
+                key={start}
+                sx={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: `${left}%`,
+                  width: `${right - left}%`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                  bgcolor: waterYearTone[tone],
+                  borderLeft: index ? 2 : 0,
+                  borderColor: 'base.800',
+                }}
+              >
+                {labelOutside ? null : (
+                  <Typography variant="meta" sx={{ color: 'common.white', whiteSpace: 'nowrap' }}>
+                    <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+                      {label}
+                    </Box>
+                    <Box component="span" sx={{ display: { md: 'none' } }}>
+                      {shortLabel}
+                    </Box>
+                  </Typography>
+                )}
+              </Box>
+            )
+          })}
+        </Box>
 
         {/* Simulation axis */}
         <Box />
@@ -561,72 +667,6 @@ export default function RegionalStackedTimeline({
             </Box>
           ))}
         </Box>
-
-        {/* Water years, bracketed like the axis they belong to */}
-        {rowLabel('Water year', 'start')}
-        <Box sx={{ position: 'relative', height: 30 }}>
-          {years.map(({ start, end, label, shortLabel }) => {
-            const left = datePosition(start, domain)
-            const right = datePosition(end, domain)
-            return (
-              <Box key={start} sx={{ display: 'contents' }}>
-                <Box
-                  aria-hidden="true"
-                  sx={{
-                    position: 'absolute',
-                    top: 0,
-                    left: `${left}%`,
-                    width: `${right - left}%`,
-                    height: bracketHeight,
-                    border: 1,
-                    borderBottom: 0,
-                    borderColor: 'base.300',
-                  }}
-                />
-                <Typography
-                  variant="captionSmall"
-                  sx={{
-                    ...axisLabelSx(left, right),
-                    position: 'absolute',
-                    top: 8,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
-                    {label}
-                  </Box>
-                  <Box component="span" sx={{ display: { md: 'none' } }}>
-                    {shortLabel}
-                  </Box>
-                </Typography>
-              </Box>
-            )
-          })}
-        </Box>
-      </Box>
-
-      {/* Details for the selected event */}
-      <Box
-        sx={{
-          mt: jtSpacing.component.md,
-          py: jtSpacing.component.md,
-          borderTop: 1,
-          borderBottom: 1,
-          borderColor: 'border.strong',
-        }}
-      >
-        {selected && selectedPlace ? (
-          <EventDetails
-            key={selected.pattern.id}
-            placeName={selectedPlace.name}
-            pattern={selected.pattern}
-            evidence={evidence?.patterns[selected.pattern.id]}
-          />
-        ) : (
-          <Typography variant="body2" sx={{ color: 'base.100' }}>
-            Select a bar to see that event's details.
-          </Typography>
-        )}
       </Box>
     </Box>
   )

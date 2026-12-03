@@ -1,24 +1,30 @@
-// The nine scenarios as a three-by-three grid: a row per restoration level, a column per
-// prioritized landscape, each cell drawn as a ScenarioGlyph.
+// The nine scenarios by restoration level: each scenario's acres in forests, meadows and
+// floodplains stacked into one bar, all nine on one scale so their totals compare.
+import ForestRoundedIcon from '@mui/icons-material/ForestRounded'
+import GrassRoundedIcon from '@mui/icons-material/GrassRounded'
 import { Box, Typography } from '@mui/material'
-import type { SxProps, Theme } from '@mui/material/styles'
-import { jtSpacing } from '@/theme'
-import { restorableAcres, treatmentShares } from './outcomes'
+import { visuallyHidden } from '@mui/utils'
+import * as d3 from 'd3'
+import { jtSpacing, palette } from '@/theme'
+import { FloodplainTileIcon } from '@/ui'
+import { stackPieces, useElementWidth } from './chartUtils'
+import { treatmentShares } from './outcomes'
 import {
   HABITAT_META,
   LANDSCAPES,
+  RESTORABLE_ACRES,
   LEVEL_LABELS,
   PRIORITIES,
   RESTORATION_LEVELS,
+  formatCompact,
   landscapeOf,
 } from './habitats'
-import ScenarioGlyph, { type ScenarioSegment } from './ScenarioGlyph'
 import type { Landscape, PriorityLandscape, RestorationLevel } from './types'
 
-const RESTORABLE: Record<Landscape, number> = {
-  forests: restorableAcres.forests,
-  meadows: restorableAcres.meadows,
-  floodplains: restorableAcres.floodplainOpportunity,
+interface ScenarioSegment {
+  acres: number
+  /** Share of the landscape's restorable area today, in percent. */
+  percent: number
 }
 
 function segmentsFor(level: RestorationLevel, priority: PriorityLandscape) {
@@ -27,8 +33,7 @@ function segmentsFor(level: RestorationLevel, priority: PriorityLandscape) {
     LANDSCAPES.map((landscape): [Landscape, ScenarioSegment] => [
       landscape,
       {
-        landscape,
-        acres: shares[landscape] * RESTORABLE[landscape],
+        acres: shares[landscape] * RESTORABLE_ACRES[landscape],
         percent: shares[landscape] * 100,
       },
     ]),
@@ -44,54 +49,194 @@ function shareSpan(level: RestorationLevel, landscape: Landscape) {
   return low === high ? `${low}%` : `${low}–${high}%`
 }
 
-const columnsSx = {
-  display: 'grid',
-  gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' },
-  columnGap: jtSpacing.gap.xl,
-  rowGap: jtSpacing.gap.lg,
-} as const
+/** One scale for all nine scenarios, so bar lengths compare across restoration levels. */
+const scenarioTotals = RESTORATION_LEVELS.flatMap((level) =>
+  PRIORITIES.map((priority) => totalAcres(segmentsFor(level, priority))),
+)
+const acresScale = d3
+  .scaleLinear()
+  .domain([0, Math.max(...scenarioTotals)])
+  .nice(4)
+const acresTicks = acresScale.ticks(4)
+const acresMax = acresScale.domain()[1]
+/** Room right of the longest bar for its total, in pixels. */
+const TOTAL_ROOM = 88
+const along = (acres: number) => `calc((100% - ${TOTAL_ROOM}px) * ${acres / acresMax})`
+/** Height of a scenario's bar, and how far its gridlines reach past it. */
+const BAR_HEIGHT = 32
+const GRID_OVERHANG = 6
+/** Shortest drawn segment, so small meadow and floodplain acres stay visible. */
+const MIN_SEGMENT = 4
+/** The page-colored gap between segments. */
+const SEGMENT_GAP = 2
 
-/** From md up, a rule centred in the gap separates the three priorities. */
-const cellSx = (index: number): SxProps<Theme> => ({
-  position: 'relative',
-  minWidth: 0,
-  '&::before': index
-    ? {
-        content: '""',
-        display: { xs: 'none', md: 'block' },
-        position: 'absolute',
-        top: 0,
-        bottom: 0,
-        left: (theme: Theme) => `calc(${theme.spacing(jtSpacing.gap.xl)} / -2)`,
-        borderLeft: 1,
-        borderColor: 'border.subtle',
-      }
-    : {},
-})
+function totalAcres(segments: Record<Landscape, ScenarioSegment>) {
+  return LANDSCAPES.reduce((sum, landscape) => sum + segments[landscape].acres, 0)
+}
+
+export function HabitatIcon({ landscape }: { landscape: Landscape }) {
+  const color = HABITAT_META[landscape].baseColor
+  if (landscape === 'floodplains') return <FloodplainTileIcon size={18} sx={{ color }} />
+  const Icon = landscape === 'forests' ? ForestRoundedIcon : GrassRoundedIcon
+  return <Icon sx={{ width: 18, height: 18, color }} />
+}
+
+/** Acre ticks above a level's bars, on the shared scale. */
+function AcresAxis() {
+  return (
+    <Box aria-hidden sx={{ position: 'relative', height: 24, mb: jtSpacing.gap.xs }}>
+      {acresTicks.map((tick) => (
+        <Typography
+          key={tick}
+          variant="captionSmall"
+          sx={{
+            position: 'absolute',
+            left: along(tick),
+            transform: tick ? 'translateX(-50%)' : 'none',
+            whiteSpace: 'nowrap',
+            color: 'base.200',
+          }}
+        >
+          {formatCompact(tick)}
+          {/* The unit trails the last tick, so the number stays centred on its gridline */}
+          {tick === acresMax && (
+            <Box component="span" sx={{ position: 'absolute', left: '100%', pl: 0.5 }}>
+              acres
+            </Box>
+          )}
+        </Typography>
+      ))}
+    </Box>
+  )
+}
+
+/** One scenario: its acres in each landscape stacked into one bar, the total at its end. */
+function ScenarioBar({
+  level,
+  priority,
+}: {
+  level: RestorationLevel
+  priority: PriorityLandscape
+}) {
+  const meta = HABITAT_META[landscapeOf(priority)]
+  const segments = segmentsFor(level, priority)
+  const total = totalAcres(segments)
+  const [setBarBox, width] = useElementWidth()
+  const plotWidth = Math.max(0, width - TOTAL_ROOM)
+  const pieces = stackPieces(
+    LANDSCAPES.map((landscape) => segments[landscape].acres),
+    acresMax,
+    plotWidth,
+    MIN_SEGMENT + SEGMENT_GAP,
+  )
+  const description = `${LEVEL_LABELS[level]} restoration prioritizing ${meta.label.toLowerCase()}: ${LANDSCAPES.map(
+    (landscape) =>
+      `${HABITAT_META[landscape].label.toLowerCase()} ${formatCompact(segments[landscape].acres)} acres`,
+  ).join(', ')}; ${formatCompact(total)} acres in all`
+
+  return (
+    <Box component="li" sx={{ minWidth: 0 }}>
+      <Typography variant="eyebrow" component="h4" sx={{ color: meta.baseColor }}>
+        Prioritize {meta.label}
+      </Typography>
+      <Box component="span" sx={visuallyHidden}>
+        {description}
+      </Box>
+
+      {/* The bar on the shared scale, gridlines behind it */}
+      <Box
+        ref={setBarBox}
+        aria-hidden
+        sx={{ position: 'relative', height: BAR_HEIGHT, mt: jtSpacing.gap.sm }}
+      >
+        {width > 0 && (
+          <svg
+            width={plotWidth}
+            height={BAR_HEIGHT}
+            style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}
+          >
+            {acresTicks.map((tick) => {
+              const x = Math.round((tick / acresMax) * plotWidth) + 0.5
+              return (
+                <line
+                  key={tick}
+                  x1={x}
+                  x2={x}
+                  y1={-GRID_OVERHANG}
+                  y2={BAR_HEIGHT + GRID_OVERHANG}
+                  stroke={palette.border.subtle}
+                />
+              )
+            })}
+            {pieces.map((piece, index) => (
+              <rect
+                key={LANDSCAPES[index]}
+                x={piece.x + (index ? SEGMENT_GAP / 2 : 0)}
+                y={0}
+                width={Math.max(
+                  0,
+                  piece.width -
+                    (index ? SEGMENT_GAP / 2 : 0) -
+                    (index < pieces.length - 1 ? SEGMENT_GAP / 2 : 0),
+                )}
+                height={BAR_HEIGHT}
+                fill={HABITAT_META[LANDSCAPES[index]].baseColor}
+              />
+            ))}
+          </svg>
+        )}
+        <Typography
+          variant="chartValueLarge"
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: along(total),
+            ml: 1.5,
+            transform: 'translateY(-50%)',
+            whiteSpace: 'nowrap',
+            color: 'common.white',
+          }}
+        >
+          {formatCompact(total)}
+        </Typography>
+      </Box>
+
+      {/* Acres in each landscape */}
+      <Box
+        aria-hidden
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          columnGap: jtSpacing.gap.lg,
+          rowGap: jtSpacing.gap.xs,
+          mt: jtSpacing.gap.sm,
+        }}
+      >
+        {LANDSCAPES.map((landscape) => (
+          <Typography
+            key={landscape}
+            // The prioritized landscape in bold
+            variant={landscape === landscapeOf(priority) ? 'tableValueStrong' : 'body2'}
+            component="span"
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.75,
+              color: HABITAT_META[landscape].baseColor,
+            }}
+          >
+            <HabitatIcon landscape={landscape} />
+            {HABITAT_META[landscape].label} {formatCompact(segments[landscape].acres)}
+          </Typography>
+        ))}
+      </Box>
+    </Box>
+  )
+}
 
 export default function ScenarioMatrix() {
   return (
     <Box>
-      {/* Column heads, shown once from md up; below md each cell names its priority */}
-      <Box
-        aria-hidden
-        sx={{ ...columnsSx, display: { xs: 'none', md: 'grid' }, pb: jtSpacing.gap.sm }}
-      >
-        {PRIORITIES.map((priority) => {
-          const meta = HABITAT_META[landscapeOf(priority)]
-          return (
-            <Typography
-              key={priority}
-              variant="eyebrow"
-              component="p"
-              sx={{ color: meta.baseColor }}
-            >
-              Prioritize {meta.label}
-            </Typography>
-          )
-        })}
-      </Box>
-
       {RESTORATION_LEVELS.map((level, levelIndex) => (
         <Box
           key={level}
@@ -116,31 +261,14 @@ export default function ScenarioMatrix() {
             comes first.
           </Typography>
 
-          <Box sx={columnsSx}>
-            {PRIORITIES.map((priority, index) => {
-              const meta = HABITAT_META[landscapeOf(priority)]
-              const segments = segmentsFor(level, priority)
-              const percent = (landscape: Landscape) => Math.round(segments[landscape].percent)
-              return (
-                <Box key={priority} sx={cellSx(index)}>
-                  <Typography
-                    variant="eyebrow"
-                    component="h4"
-                    sx={{
-                      display: { md: 'none' },
-                      color: meta.baseColor,
-                      mb: jtSpacing.gap.xs,
-                    }}
-                  >
-                    Prioritize {meta.label}
-                  </Typography>
-                  <ScenarioGlyph
-                    segments={segments}
-                    label={`${LEVEL_LABELS[level]} restoration prioritizing ${meta.label.toLowerCase()}: forests ${percent('forests')}%, meadows ${percent('meadows')}% and floodplains ${100 + percent('floodplains')}% of today's restorable area`}
-                  />
-                </Box>
-              )
-            })}
+          <AcresAxis />
+          <Box
+            component="ul"
+            sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: jtSpacing.gap.lg }}
+          >
+            {PRIORITIES.map((priority) => (
+              <ScenarioBar key={priority} level={level} priority={priority} />
+            ))}
           </Box>
         </Box>
       ))}

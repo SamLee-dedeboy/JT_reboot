@@ -9,7 +9,11 @@ import SalinitySnapshot from '@/map/scenarios/SalinitySnapshot'
 import { getConfig } from '@/map/scenarios/config'
 import { SALINITY_MAP_STYLE } from '@/map/mapStyles'
 import type { ScenarioContent } from '@/content/scenarios'
+import { navigation } from '@/theme'
 import useMapState from './useMapState'
+
+/** Where the map column pins: under the story's sticky header. */
+const headerBottom = navigation.storyHeaderBottom
 
 /**
  * The story's map; the chapters' scroll position and selections drive it. From lg up it is
@@ -21,15 +25,23 @@ export default function StoryMap({
   selectedHabitatType,
   layout = 'column',
   showLegend = true,
+  showTerritories = false,
 }: {
   scenario: ScenarioContent
   selectedHabitatType: string | null
+  /** The Tribal territories are switched on (from the eco-cultural chapter): the map shows the watershed with them. */
+  showTerritories?: boolean
   layout?: 'column' | 'fill'
   /** Off where the holder lists the map's sites itself, or has no room for a key. */
   showLegend?: boolean
 }) {
   const mapConfig = getConfig(scenario.slug)
-  const mapState = useMapState(mapConfig)
+  const scrolledState = useMapState(mapConfig)
+  // Scrolling sets the view; a highlight only dims the other layers in it
+  const mapState =
+    showTerritories && mapConfig.territoriesToggle
+      ? { scope: 'statewide-ecocultural' as const, showAdaptationLayers: true }
+      : scrolledState
   const showAdaptationLayers =
     mapConfig.legendActivation === 'always' ||
     mapState.showAdaptationLayers ||
@@ -44,12 +56,21 @@ export default function StoryMap({
   return (
     <Box
       id="map-features"
-      sx={fill ? { height: 1 } : { position: 'sticky', top: 110, scrollMarginTop: 110 }}
+      sx={
+        fill
+          ? { height: 1 }
+          : { position: 'sticky', top: headerBottom, scrollMarginTop: headerBottom }
+      }
     >
       <Box
         aria-label={`Interactive map for ${scenario.title}`}
         sx={{
-          height: fill ? 1 : 'calc(100dvh - 110px)',
+          height: fill
+            ? 1
+            : {
+                lg: `calc(100dvh - ${headerBottom.lg}px)`,
+                xl: `calc(100dvh - ${headerBottom.xl}px)`,
+              },
           position: 'relative',
           overflow: 'hidden',
           borderRadius: fill ? 0 : 1,

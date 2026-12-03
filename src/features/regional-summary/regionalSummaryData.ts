@@ -67,11 +67,13 @@ export const isProvisionalScenarioKey = (scenarioKey?: string) =>
   Boolean(scenarioKey?.startsWith('provisional_'))
 
 export function useRegionalPlaces(scenarioSlug: string, scenarioKeyOverride?: string) {
+  // A request is the scenario and its data key: outflow variations share one slug.
+  const requestKey = `${scenarioSlug}|${scenarioKeyOverride ?? ''}`
   const [result, setResult] = useState<{
-    scenarioSlug: string | null
+    requestKey: string | null
     places: RegionalPlace[]
     error: string | null
-  }>({ scenarioSlug: null, places: [], error: null })
+  }>({ requestKey: null, places: [], error: null })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -90,7 +92,7 @@ export function useRegionalPlaces(scenarioSlug: string, scenarioKeyOverride?: st
         const scenarioKey = scenarioKeyOverride ?? scenarioKeyBySlug[scenarioSlug]
         const scenarioPlaces = scenarioKey ? (dataset.scenarios[scenarioKey]?.places ?? []) : []
         setResult({
-          scenarioSlug,
+          requestKey,
           places:
             scenarioSlug === 'alternative-delta-outflows'
               ? scenarioPlaces.filter((place) => place.id !== 'montezuma_slough')
@@ -101,18 +103,20 @@ export function useRegionalPlaces(scenarioSlug: string, scenarioKeyOverride?: st
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === 'AbortError') return
         setResult({
-          scenarioSlug,
+          requestKey,
           places: [],
           error: reason instanceof Error ? reason.message : 'Pattern data could not be loaded.',
         })
       })
 
     return () => controller.abort()
-  }, [scenarioKeyOverride, scenarioSlug])
+  }, [requestKey, scenarioKeyOverride, scenarioSlug])
 
-  const loading = result.scenarioSlug !== scenarioSlug
+  const loading = result.requestKey !== requestKey
   return {
     places: loading ? [] : result.places,
+    /** The last places loaded, kept while the next request loads so views can fade across. */
+    previousPlaces: result.places,
     loading,
     error: loading ? null : result.error,
   }

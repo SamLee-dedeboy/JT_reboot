@@ -1,6 +1,7 @@
 // Identity colors, labels and number formats shared by the upstream restoration charts.
 import * as d3 from 'd3'
 import { chart } from '@/theme'
+import { restorableAcres, treatmentShares } from './outcomes'
 import type { Landscape, PriorityLandscape, RestorationLevel } from './types'
 
 export const RESTORATION_LEVELS: RestorationLevel[] = ['min', 'med', 'max']
@@ -63,4 +64,19 @@ export function formatValue(value: number, unit = '') {
         ? d3.format(',.1f')(value)
         : d3.format(',.2~f')(value)
   return unit ? `${formatted} ${unit}` : formatted
+}
+
+/** Restorable acres today in each landscape; floodplains count the restoration opportunity. */
+export const RESTORABLE_ACRES: Record<Landscape, number> = {
+  forests: restorableAcres.forests,
+  meadows: restorableAcres.meadows,
+  floodplains: restorableAcres.floodplainOpportunity,
+}
+
+/** The acres a scenario treats in each landscape. */
+export function scenarioAcres(level: RestorationLevel, priority: PriorityLandscape) {
+  const shares = treatmentShares[level][priority]
+  return Object.fromEntries(
+    LANDSCAPES.map((landscape) => [landscape, shares[landscape] * RESTORABLE_ACRES[landscape]]),
+  ) as Record<Landscape, number>
 }

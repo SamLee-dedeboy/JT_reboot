@@ -2,25 +2,26 @@
 // were estimated, the nine scenarios, and how water, carbon and land cover would change.
 // Laid out like a criterion's methodology page.
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import ForestRoundedIcon from '@mui/icons-material/ForestRounded'
+import GrassRoundedIcon from '@mui/icons-material/GrassRounded'
 import {
   Box,
   Button,
   Container,
+  ButtonBase,
   Stack,
-  Tab,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
-  Tabs,
   Typography,
   useTheme,
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Footer, Navbar, NumberedHeading, PageHero, NavRail } from '@/ui'
+import { FloodplainTileIcon, Footer, Navbar, NumberedHeading, PageHero, NavRail } from '@/ui'
 import { borderedPanelSx } from '@/ui/surfaceStyles'
 import { jtSpacing, navigation } from '@/theme'
 import ChangeRangeChart, { RestorationLevelLegend } from './ChangeRangeChart'
@@ -41,16 +42,23 @@ import {
 import { HABITAT_META } from './habitats'
 import LandCoverChart from './LandCoverChart'
 import { outcomeUnits, outcomes } from './outcomes'
+import ScenarioFocusBar from './ScenarioFocusBar'
 import ScenarioMatrix from './ScenarioMatrix'
+import {
+  isSameScenario,
+  type OthersMode,
+  type ScenarioFocus,
+  type ScenarioKey,
+} from './scenarioFocus'
 import type { Landscape } from './types'
 
 /** Sections listed in the page rail; ids match the section elements below. */
 const pageSections = [
-  { id: 'involve', label: 'What does upstream restoration involve?' },
-  { id: 'scenarios', label: 'What are the nine watershed restoration sub-scenarios?' },
-  { id: 'changes', label: 'How would the watershed change?' },
-  { id: 'estimated', label: 'How were the benefits estimated?' },
-  { id: 'uncertain', label: 'What remains uncertain?' },
+  { id: 'involve', label: 'What’s involved?' },
+  { id: 'scenarios', label: 'Which sub-scenarios?' },
+  { id: 'changes', label: 'What changes?' },
+  { id: 'estimated', label: 'How estimated?' },
+  { id: 'uncertain', label: 'What’s uncertain?' },
   { id: 'sources', label: 'Sources' },
 ]
 
@@ -254,6 +262,7 @@ function EstimatedSection({
 }) {
   const method = landscapeMethods.find((item) => item.id === landscape) ?? landscapeMethods[0]
   const color = HABITAT_META[landscape].baseColor
+  const [lead, ...details] = method.spec
 
   return (
     <Box component="section" id="estimated" aria-labelledby="estimated-title" sx={sectionSx}>
@@ -322,78 +331,73 @@ function EstimatedSection({
         ))}
       </Box>
 
-      {/* Per-acre metrics for each landscape */}
-      <Tabs
-        value={landscape}
-        onChange={(_, next: Landscape) => onLandscapeChange(next)}
-        variant="scrollable"
-        allowScrollButtonsMobile
-        aria-label="Landscapes"
+      {/* Per-acre metrics for each landscape: pick a landscape card, its details show below */}
+      <Box
         sx={{
           mt: jtSpacing.section.sm,
-          borderBottom: 1,
-          borderColor: 'border.subtle',
-          '& .MuiTabs-indicator': { bgcolor: color },
-          '& .MuiTab-root.Mui-selected': { color },
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+          gap: jtSpacing.gap.sm,
         }}
       >
-        {landscapeMethods.map((item, index) => (
-          <Tab
+        {landscapeMethods.map((item) => (
+          <LandscapeCard
             key={item.id}
-            value={item.id}
-            id={`landscape-${item.id}-tab`}
-            aria-controls="landscape-panel"
-            label={`${String(index + 1).padStart(2, '0')} ${item.label}`}
+            landscape={item.id}
+            title={item.title}
+            summary={item.summary}
+            selected={item.id === landscape}
+            onSelect={() => onLandscapeChange(item.id)}
           />
         ))}
-      </Tabs>
+      </Box>
 
       <Box
-        role="tabpanel"
         id="landscape-panel"
-        aria-labelledby={`landscape-${landscape}-tab`}
+        role="region"
+        aria-label={method.title}
         sx={{ pt: jtSpacing.section.sm }}
       >
-        <Typography variant="body1" sx={{ color: 'base.50' }}>
-          {method.summary}
-        </Typography>
-
-        <Box
-          sx={{
-            mt: jtSpacing.gap.lg,
-            // Stacked: the content column is too narrow for the table beside the card
-            display: 'grid',
-            gap: jtSpacing.gap.lg,
-          }}
-        >
-          <Box
-            component="dl"
-            sx={{ ...borderedPanelSx, m: 0, borderTop: 3, borderTopColor: color }}
+        <Box sx={{ pb: jtSpacing.gap.lg, borderBottom: 1, borderColor: 'border.subtle' }}>
+          <Typography component="p" variant="navigationSubLabel" sx={{ color }}>
+            {lead.label}
+          </Typography>
+          <Typography
+            component="p"
+            variant="editorialEmphasis"
+            sx={{ maxWidth: '100ch', mt: 0.5, color: 'base.50' }}
           >
-            {method.spec.map((row, index) => (
+            {lead.value}
+          </Typography>
+          <Box component="dl" sx={{ m: 0, mt: jtSpacing.gap.sm }}>
+            {details.map((row, index) => (
               <Box
                 key={row.label}
                 sx={{
-                  py: jtSpacing.component.sm,
-                  borderTop: index ? 1 : 0,
-                  borderColor: 'border.subtle',
+                  maxWidth: '100ch',
+                  mt: index ? jtSpacing.gap.xs : 0,
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: '12em minmax(0, 1fr)' },
+                  alignItems: 'baseline',
                 }}
               >
                 <Typography component="dt" variant="navigationSubLabel" sx={{ color: 'base.200' }}>
                   {row.label}
                 </Typography>
-                <Typography component="dd" variant="body2" sx={{ m: 0, mt: 0.5, color: 'base.50' }}>
+                <Typography component="dd" variant="body2" sx={{ m: 0, color: 'base.100' }}>
                   {row.value}
                 </Typography>
               </Box>
             ))}
           </Box>
+        </Box>
 
+        <Box sx={{ mt: jtSpacing.gap.lg }}>
           <Box component="figure" sx={{ m: 0 }}>
             <Typography
               component="figcaption"
-              variant="navigationSubLabel"
-              sx={{ color, mb: jtSpacing.gap.sm }}
+              variant="navigationLabel"
+              sx={{ display: 'block', mb: jtSpacing.gap.sm }}
             >
               Per-acre metrics
             </Typography>
@@ -463,8 +467,6 @@ function EstimatedSection({
             sx={{
               mt: jtSpacing.gap.lg,
               p: jtSpacing.component.md,
-              borderLeft: 3,
-              borderColor: color,
               bgcolor: alpha(color, 0.06),
             }}
           >
@@ -478,6 +480,65 @@ function EstimatedSection({
         )}
       </Box>
     </Box>
+  )
+}
+
+/** A landscape's icon, as on the scenario story's habitat cards. */
+function LandscapeIcon({ landscape }: { landscape: Landscape }) {
+  const sx = { width: 32, height: 32, display: 'block' }
+  if (landscape === 'floodplains') return <FloodplainTileIcon size={32} />
+  return landscape === 'forests' ? <ForestRoundedIcon sx={sx} /> : <GrassRoundedIcon sx={sx} />
+}
+
+/** A landscape as a card in its color; selecting it shows its per-acre metrics below the row. */
+function LandscapeCard({
+  landscape,
+  title,
+  summary,
+  selected,
+  onSelect,
+}: {
+  landscape: Landscape
+  title: string
+  summary: string
+  selected: boolean
+  onSelect: () => void
+}) {
+  const color = HABITAT_META[landscape].baseColor
+  return (
+    <ButtonBase
+      onClick={onSelect}
+      aria-pressed={selected}
+      aria-controls="landscape-panel"
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        justifyContent: 'flex-start',
+        gap: jtSpacing.gap.sm,
+        p: jtSpacing.component.md,
+        textAlign: 'left',
+        color: 'inherit',
+        border: 1,
+        borderColor: selected ? color : 'border.subtle',
+        borderTop: 3,
+        borderTopColor: selected ? color : 'border.subtle',
+        borderRadius: 1,
+        bgcolor: selected ? alpha(color, 0.1) : 'transparent',
+        '&:hover': { bgcolor: selected ? alpha(color, 0.1) : 'translucent.100' },
+        '&.Mui-focusVisible': { outline: 2, outlineColor: color, outlineOffset: 2 },
+      }}
+    >
+      <Box component="span" sx={{ color }}>
+        <LandscapeIcon landscape={landscape} />
+      </Box>
+      <Typography component="span" variant="h4" sx={{ color }}>
+        {title}
+      </Typography>
+      <Typography component="span" variant="body2" sx={{ color: 'base.100' }}>
+        {summary}
+      </Typography>
+    </ButtonBase>
   )
 }
 
@@ -519,6 +580,14 @@ function OutcomeBlock({
 }
 
 function ChangesSection({ accent }: { accent: string }) {
+  const [scenario, setScenario] = useState<ScenarioKey | null>(null)
+  const [others, setOthers] = useState<OthersMode>('faded')
+  const focus: ScenarioFocus = {
+    scenario,
+    others,
+    onPick: (picked) => setScenario((current) => (isSameScenario(current, picked) ? null : picked)),
+  }
+
   return (
     <Box component="section" id="changes" aria-labelledby="changes-title" sx={sectionSx}>
       <NumberedHeading
@@ -530,6 +599,13 @@ function ChangesSection({ accent }: { accent: string }) {
       <Typography variant="body1" sx={{ color: 'base.100', mb: jtSpacing.section.sm }}>
         {changesIntro}
       </Typography>
+      <ScenarioFocusBar
+        scenario={scenario}
+        others={others}
+        onPick={focus.onPick}
+        onShowAll={() => setScenario(null)}
+        onOthersChange={setOthers}
+      />
       <Box sx={{ mb: jtSpacing.section.sm }}>
         <RestorationLevelLegend />
       </Box>
@@ -548,13 +624,14 @@ function ChangesSection({ accent }: { accent: string }) {
                   title={label}
                   unit={outcomeUnits[metric]}
                   records={outcomes.filter((record) => record.metric === metric)}
+                  focus={focus}
                 />
               ))}
             </Stack>
           </OutcomeBlock>
         ))}
         <OutcomeBlock title="Land cover" takeaways={landCoverTakeaways} accent={accent}>
-          <LandCoverChart outcomes={outcomes} />
+          <LandCoverChart outcomes={outcomes} focus={focus} />
         </OutcomeBlock>
       </Stack>
     </Box>

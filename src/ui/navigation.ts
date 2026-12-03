@@ -104,6 +104,11 @@ export const navItems: NavItem[] = [
             caption: 'See how salinity changes under each future',
             children: [
               {
+                label: 'How Scenarios Are Modeled',
+                href: '/scenarios/modeling/method',
+                hint: 'The models, baselines and how each future is built',
+              },
+              {
                 label: 'Salinity Pattern Explorer',
                 href: '/pages/scenario-explorer',
                 hint: 'Explore changes across stations and time',

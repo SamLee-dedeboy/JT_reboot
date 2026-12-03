@@ -1,6 +1,6 @@
 import type { LayerProps } from 'react-map-gl/mapbox'
 import type { FeatureCollection } from 'geojson'
-import { map } from '@/theme'
+import { chart, map } from '@/theme'
 import { assetUrl } from '@/utils/baseUrl'
 import { DELTA_START_VIEW, STORY_BOUNDS, STORY_MAX_BOUNDS, type MapBounds } from '../cameras'
 import { HERO_MAP_STYLE } from '../mapStyles'
@@ -47,6 +47,8 @@ export interface Config {
     statewide?: string
     ecocultural?: string
   }
+  /** Offers a button over the map that shows the Tribal territories from any chapter. */
+  territoriesToggle?: boolean
 }
 
 export interface LegendItem {
@@ -71,6 +73,13 @@ export interface SourceConfig {
   selectionKey?: string
   /** Keeps Mapbox dash spacing stable by preserving the configured width when selected. */
   preserveLineWidthOnSelection?: boolean
+  /** Keeps the layer's own line color when selected instead of switching to the highlight. */
+  keepLineColorOnSelection?: boolean
+  /**
+   * Each layer carries its own `metadata.selectionKey`. All of them draw; selecting one
+   * highlights it by dimming the others, such as an upstream landscape's "Highlight".
+   */
+  highlightsLayers?: boolean
   legend?: {
     title: string
     items: LegendItem[]
@@ -525,6 +534,8 @@ const newGreenWatershedSubsidence: SourceConfig = {
   ],
 }
 
+const habitatColors = map.scenarios.newGreenWatershedHabitats
+
 const newGreenWatershedHabitats: SourceConfig = {
   id: 'scenario-ngw-delta-habitats',
   type: 'vector',
@@ -538,22 +549,26 @@ const newGreenWatershedHabitats: SourceConfig = {
       {
         label: 'Wet soil farming',
         selectionKey: 'soil',
-        pattern: 'horizontal',
+        kind: 'fill',
+        color: habitatColors.soil,
       },
       {
         label: 'Tidal wetlands',
         selectionKey: 'tidal',
-        pattern: 'dots',
+        kind: 'fill',
+        color: habitatColors.tidal,
       },
       {
         label: 'Transitional habitats',
         selectionKey: 'transitional',
-        pattern: 'crosshatch',
+        kind: 'fill',
+        color: habitatColors.transitional,
       },
       {
         label: 'Priority fish passage',
         selectionKey: 'riparian',
         kind: 'line',
+        color: habitatColors.riparian,
       },
     ],
   },
@@ -566,31 +581,20 @@ const newGreenWatershedHabitats: SourceConfig = {
       minzoom: 0,
       maxzoom: 22,
       paint: {
-        'fill-color': map.scenarios.cartography.mutedFeature,
-        'fill-opacity': 0.42,
-        'fill-antialias': true,
-      },
-    },
-    {
-      id: 'scenario-ngw-delta-habitats-pattern',
-      type: 'fill',
-      source: 'scenario-ngw-delta-habitats',
-      'source-layer': 'scenario_ngw_delta_habitats.z-cxmuc4',
-      minzoom: 0,
-      maxzoom: 22,
-      paint: {
-        'fill-pattern': [
+        // Each habitat in its elevation color.
+        'fill-color': [
           'match',
           ['get', 'type'],
           'soil',
-          scenarioPatternIds.horizontal,
-          'transitional',
-          scenarioPatternIds.crosshatch,
+          habitatColors.soil,
           'tidal',
-          scenarioPatternIds.dots,
-          scenarioPatternIds.diagonal,
+          habitatColors.tidal,
+          'transitional',
+          habitatColors.transitional,
+          map.scenarios.cartography.mutedFeature,
         ],
-        'fill-opacity': 0.72,
+        'fill-opacity': 0.62,
+        'fill-antialias': true,
       },
     },
   ],
@@ -603,6 +607,7 @@ const newGreenWatershedRiparian: SourceConfig = {
   visibilityScope: 'delta',
   activation: 'adaptation',
   selectionKey: 'riparian',
+  keepLineColorOnSelection: true,
   layers: [
     {
       id: 'scenario-ngw-riparian-line',
@@ -612,9 +617,9 @@ const newGreenWatershedRiparian: SourceConfig = {
       minzoom: 0,
       maxzoom: 22,
       paint: {
-        'line-color': map.scenarios.cartography.feature,
+        'line-color': habitatColors.riparian,
         'line-opacity': 0.9,
-        'line-width': 2,
+        'line-width': 2.5,
       },
     },
   ],
@@ -663,6 +668,50 @@ const statewideWatershedShade: SourceConfig = {
         'fill-antialias': true,
       },
     },
+  ],
+}
+
+/** One upstream landscape's fill; its card's "Highlight" dims the other two. */
+function upstreamHabitatLayer(
+  habitat: 'forest' | 'meadows' | 'wetland',
+  selectionKey: string,
+  color: string,
+): LayerProps {
+  return {
+    id: `scenario-ngw-upstream-${habitat}-fill`,
+    type: 'fill',
+    source: 'scenario-ngw-upstream-habitats',
+    'source-layer': `upstream_${habitat}`,
+    minzoom: 0,
+    maxzoom: 22,
+    metadata: { selectionKey },
+    paint: {
+      'fill-color': color,
+      'fill-opacity': 0.9,
+      'fill-outline-color': color,
+      'fill-antialias': true,
+    },
+  }
+}
+
+// The three upstream landscapes share one tileset, so one source loads its tiles once. All
+// three draw whenever the map shows the watershed; each layer carries its card's selection
+// key. The floodplain card draws the tileset's wetland layer. Meadows come last, so they
+// draw over the other two.
+const upstreamHabitats: SourceConfig = {
+  id: 'scenario-ngw-upstream-habitats',
+  type: 'vector',
+  url: 'mapbox://justtransition.scenario_ngw_upstream_habitats',
+  visibilityScope: 'statewide',
+  highlightsLayers: true,
+  layers: [
+    upstreamHabitatLayer('forest', 'upstream-forest', chart.watershed.habitat.forests.base),
+    upstreamHabitatLayer(
+      'wetland',
+      'upstream-floodplain',
+      chart.watershed.habitat.floodplains.base,
+    ),
+    upstreamHabitatLayer('meadows', 'upstream-meadow', chart.watershed.habitat.meadows.base),
   ],
 }
 
@@ -726,12 +775,13 @@ const statewideWatershedRegionLabels: SourceConfig = {
       maxzoom: 22,
       layout: {
         'text-field': ['get', 'name'],
+        'text-font': ['DIN Offc Pro Bold', 'Arial Unicode MS Bold'],
         'text-size': 12,
         'text-max-width': 12,
         'text-allow-overlap': false,
       },
       paint: {
-        'text-color': map.boundaries.watershedRegion,
+        'text-color': map.labels.text,
         'text-halo-color': map.labels.halo,
         'text-halo-width': 1.5,
       },
@@ -1013,6 +1063,7 @@ export const layersBySlug: Record<string, SourceConfig[]> = {
     newGreenWatershedRiparian,
     newGreenWatershedSubsidence,
     statewideWatershedShade,
+    upstreamHabitats,
     statewideWatershedRegions,
     statewideWatershedRegionLabels,
     statewideIndigenousTerritories,
@@ -1077,8 +1128,8 @@ export const configBySlug: Record<string, Config> = {
     triggers: {
       adaptationLayers: 'design-approach',
       statewide: 'supporting-strategy',
-      ecocultural: 'ecocultural-stewardship',
     },
+    territoriesToggle: true,
   },
   'calling-on-reserves': {
     ...defaultConfig,

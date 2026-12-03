@@ -42194,8 +42194,8 @@
           "id": "central_delta",
           "name": "Central Delta",
           "coordinates": [
-            -121.616361,
-            38.051283
+            -121.55,
+            37.973
           ],
           "geographyScale": "region",
           "geometryStatus": "reviewed_polygon",
@@ -54253,8 +54253,8 @@
           "id": "central_delta",
           "name": "Central Delta",
           "coordinates": [
-            -121.616361,
-            38.051283
+            -121.55,
+            37.973
           ],
           "geographyScale": "region",
           "geometryStatus": "reviewed_polygon",

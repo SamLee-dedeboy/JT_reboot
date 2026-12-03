@@ -41,6 +41,8 @@ export const estimationSteps: Array<{ title: string; body: string }> = [
 export interface LandscapeMethod {
   id: Landscape
   label: string
+  /** The landscape's card title, as on the scenario story's habitat cards. */
+  title: string
   summary: string
   spec: Array<{ label: string; value: string }>
   metrics: Array<{ benefit: string; range: string; average?: string }>
@@ -52,6 +54,7 @@ export const landscapeMethods: LandscapeMethod[] = [
   {
     id: 'forests',
     label: 'Forests',
+    title: 'Forest restoration',
     summary:
       'Forest restoration thins dense stands and brings fire back to the landscape. Thinner forests use less water, so more of it runs off downstream.',
     spec: [
@@ -92,6 +95,7 @@ export const landscapeMethods: LandscapeMethod[] = [
   {
     id: 'meadows',
     label: 'Meadows',
+    title: 'Meadow restoration',
     summary:
       'Meadow restoration reconnects streams to their meadows, raising groundwater and spreading wetland cover. Restored meadows use more water, not less.',
     spec: [
@@ -126,6 +130,7 @@ export const landscapeMethods: LandscapeMethod[] = [
   {
     id: 'floodplains',
     label: 'Floodplains',
+    title: 'Floodplain restoration',
     summary:
       'Floodplain restoration sets back, breaches or removes levees so rivers can spread out again, recharging groundwater and growing riparian and marsh habitat.',
     spec: [

@@ -2,7 +2,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined'
 import { Box, Button, IconButton, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import type { Map as MapboxMap } from 'mapbox-gl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -11,6 +11,7 @@ import BaseMap from '@/map/BaseMap'
 import {
   REGIONAL_OVERVIEW,
   REGIONAL_OVERVIEW_MAX_ZOOM,
+  REGIONAL_STRATEGY_BOUNDS,
   REGIONAL_STRATEGY_CAMERAS,
 } from '@/map/cameras'
 import { SALINITY_MAP_STYLE } from '@/map/mapStyles'
@@ -61,9 +62,6 @@ export function SalinityResultsHeading({ id }: { id: string }) {
     </Typography>
   )
 }
-
-/** The strategies beside the map, with the chosen future and its summary above them. */
-const resultColumns = { xs: 'minmax(0, 1fr)', lg: 'minmax(260px, 0.42fr) minmax(0, 1fr)' }
 
 const releaseViewOptions = regionalReleaseViewOptions.map(([value, label]) => ({ value, label }))
 
@@ -203,11 +201,6 @@ function StrategyAssetLayers({
             ) : null}
           </Source>
         ) : null}
-        {line(
-          'summary-ngw-strategy-watersheds',
-          '/data/geospatial-assets/scenarios/new-green-watershed/watershed-region.geojson',
-          2,
-        )}
       </>
     )
   }
@@ -302,14 +295,9 @@ function Fresher() {
   )
 }
 
-/** The run each scenario's salinity differences are read against. */
-function baselineFor(scenarioSlug: string, seaLevelRise = false) {
-  if (scenarioSlug === 'alternative-delta-outflows') return 'the Historical Baseline'
-  const baseline =
-    scenarioSlug === 'calling-on-reserves' || scenarioSlug === 'a-tunnel'
-      ? 'the CalSim Baseline'
-      : 'the Baseline'
-  return seaLevelRise ? `${baseline} with 2 feet of sea level rise` : baseline
+/** What every future's salinity differences are read against. */
+function baselineFor(seaLevelRise = false) {
+  return seaLevelRise ? 'business as usual with 2 feet of sea level rise' : 'business as usual'
 }
 
 /** The regional takeaways: which places get saltier, stay fresher, or shift between the two. */
@@ -403,12 +391,44 @@ function MapLegend({ places }: { places: RegionalPlace[] }) {
   )
 }
 
+const viewKeyOf = ({
+  scenarioSlug,
+  scenarioKeyOverride,
+  seaLevelRise,
+}: Pick<RegionalSalinitySummaryProps, 'scenarioSlug' | 'scenarioKeyOverride' | 'seaLevelRise'>) =>
+  `${scenarioSlug}|${scenarioKeyOverride ?? ''}|${seaLevelRise ? 'rise' : 'current'}`
+
 /**
  * The scenario results page's salinity section: a written summary, the scenario's
  * strategies, a static version of the kiosk's regional map, and every region's events
  * stacked on one simulation timeline.
+ *
+ * Switching scenarios keeps the section mounted: the last scenario stays on screen, dimmed,
+ * until the next one's places load, then everything changes together.
  */
-export default function RegionalSalinitySummary({
+export default function RegionalSalinitySummary(props: RegionalSalinitySummaryProps) {
+  const { places, loading, error } = useCuratedRegionalPlaces(
+    props.scenarioSlug,
+    props.scenarioKeyOverride,
+  )
+  const [shown, setShown] = useState({ props, places, error })
+  if (!loading && (shown.places !== places || viewKeyOf(shown.props) !== viewKeyOf(props))) {
+    setShown({ props, places, error })
+  }
+  // Until the next scenario loads, everything, its title too, stays on the last one.
+  const viewProps = loading ? shown.props : props
+
+  return (
+    <RegionalSalinitySummaryView
+      {...viewProps}
+      places={loading ? shown.places : places}
+      error={loading ? shown.error : error}
+      pending={loading}
+    />
+  )
+}
+
+function RegionalSalinitySummaryView({
   scenarioSlug,
   scenarioTitle,
   scenarioKeyOverride,
@@ -416,13 +436,25 @@ export default function RegionalSalinitySummary({
   explorerHref,
   headingId,
   showHeading = true,
-}: RegionalSalinitySummaryProps) {
+  places,
+  error,
+  pending,
+}: RegionalSalinitySummaryProps & {
+  places: RegionalPlace[]
+  error: string | null
+  /** The next scenario is loading: what shows is the last one, dimmed. */
+  pending: boolean
+}) {
   const theme = useTheme()
   const reduceMotion = useReducedMotion()
   const showReleaseTiming = scenarioSlug === 'calling-on-reserves' && !seaLevelRise
   const provisional = isProvisionalScenarioKey(scenarioKeyOverride)
-  const strategies = scenarioStrategies[scenarioSlug] ?? []
-  const { places, loading, error } = useCuratedRegionalPlaces(scenarioSlug, scenarioKeyOverride)
+  // Outflow variations share a slug, so their strategies are keyed by run.
+  const strategies =
+    (scenarioKeyOverride ? scenarioStrategies[scenarioKeyOverride] : undefined) ??
+    scenarioStrategies[scenarioSlug] ??
+    []
+  const viewKey = viewKeyOf({ scenarioSlug, scenarioKeyOverride, seaLevelRise })
   const [releaseView, setReleaseView] = useState<RegionalReleaseView>('all')
   const mapPlaces = useMemo(
     () => (showReleaseTiming ? filterPlacesByReleaseView(places, releaseView) : places),
@@ -486,8 +518,15 @@ export default function RegionalSalinitySummary({
     })
 
     const map = mapRef.current
+    const bounds = REGIONAL_STRATEGY_BOUNDS[scenarioSlug]?.[stepIndex]
     const camera = REGIONAL_STRATEGY_CAMERAS[scenarioSlug]?.[stepIndex]
-    if (willActivate && map && camera) {
+    if (willActivate && map && bounds) {
+      map.fitBounds(bounds, {
+        padding: regionalMapScales.web.overviewPadding,
+        duration: reduceMotion ? 0 : 900,
+        essential: false,
+      })
+    } else if (willActivate && map && camera) {
       map.flyTo({
         center: [camera.longitude, camera.latitude],
         zoom: camera.zoom,
@@ -499,60 +538,207 @@ export default function RegionalSalinitySummary({
     }
   }
 
-  const ready = !loading && !error && places.length > 0
+  // A new scenario starts with nothing selected or drawn.
+  const [stateKey, setStateKey] = useState(viewKey)
+  if (stateKey !== viewKey) {
+    setStateKey(viewKey)
+    setReleaseView('all')
+    setPreviewPlaceId(null)
+    setFocusedPlaceId(null)
+    setActiveStrategySteps(new Set())
+  }
+
+  const ready = !error && places.length > 0
+  const loading = pending && !ready
+  // Content that changes with the scenario fades in when it arrives.
+  const fadeIn = {
+    initial: reduceMotion ? false : { opacity: 0, y: 6 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: reduceMotion ? 0 : 0.32, ease: 'easeOut' },
+  } as const
 
   return (
     <Box component="section" aria-labelledby={headingId}>
-      {showHeading ? <SalinityResultsHeading id={headingId} /> : null}
+      {showHeading ? (
+        <Box sx={{ mb: jtSpacing.gap.md }}>
+          <SalinityResultsHeading id={headingId} />
+        </Box>
+      ) : null}
 
-      {/* The baseline, the chosen future's name, and its takeaway */}
+      {/* The takeaway, then the map, with the scenario's strategies to its left when it has any;
+          the timeline under them, with the explorer beside it */}
       <Box
         sx={{
-          mt: showHeading ? jtSpacing.gap.md : 0,
-          pt: jtSpacing.component.lg,
-          borderTop: 1,
-          borderColor: 'border.strong',
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(3, minmax(0, 1fr))' },
+          gridTemplateAreas: {
+            xs: '"head" "map" "strategies" "timeline" "side"',
+            md: '"head" "strategies" "map" "timeline" "side"',
+            lg: strategies.length
+              ? '"head head head" "strategies map map" "timeline timeline side"'
+              : '"head head head" "map map map" "timeline timeline side"',
+          },
+          columnGap: jtSpacing.section.sm,
+          rowGap: jtSpacing.component.lg,
+          alignItems: 'start',
+          opacity: pending && ready ? 0.45 : 1,
+          transition: reduceMotion ? 'none' : 'opacity 200ms ease',
         }}
+        aria-busy={pending}
       >
-        <Typography variant="eyebrow" component="p">
-          Compared with {baselineFor(scenarioSlug, seaLevelRise)}
-        </Typography>
-        <Typography variant="h2" component="h3" sx={{ mt: jtSpacing.gap.xs }}>
-          {scenarioTitle}
-        </Typography>
-        <Box sx={{ mt: jtSpacing.gap.sm }}>
-          {loading ? (
-            <Typography variant="body1" sx={{ color: 'base.100' }}>
-              Loading regional findings…
-            </Typography>
-          ) : ready ? (
-            <FindingSummary places={places} />
-          ) : (
-            <Typography variant="body1" sx={{ color: 'base.100' }}>
-              Regional salinity results for this scenario are still being prepared.
-            </Typography>
-          )}
+        {/* The baseline, the chosen future's name, and its takeaway */}
+        <Box
+          sx={{
+            gridArea: 'head',
+            minWidth: 0,
+            pt: jtSpacing.component.lg,
+            borderTop: 1,
+            borderColor: 'border.strong',
+          }}
+        >
+          <Typography variant="eyebrow" component="p">
+            Compared with {baselineFor(seaLevelRise)}
+          </Typography>
+          <Typography variant="h2" component="h3" sx={{ mt: jtSpacing.gap.xs }}>
+            {scenarioTitle}
+          </Typography>
+          <Box key={viewKey} component={motion.div} {...fadeIn} sx={{ mt: jtSpacing.gap.sm }}>
+            {loading ? (
+              <Typography variant="body1" sx={{ color: 'base.100' }}>
+                Loading regional findings…
+              </Typography>
+            ) : ready ? (
+              <FindingSummary places={places} />
+            ) : (
+              <Typography variant="body1" sx={{ color: 'base.100' }}>
+                Regional salinity results for this scenario are still being prepared.
+              </Typography>
+            )}
+          </Box>
         </Box>
-      </Box>
 
-      {ready ? (
-        <>
-          {/* Strategies recap beside the regional map */}
-          <Box
-            sx={{
-              mt: jtSpacing.component.lg,
-              display: 'grid',
-              gridTemplateColumns: strategies.length ? resultColumns : '1fr',
-              gap: jtSpacing.gap.lg,
-              alignItems: 'start',
-            }}
-          >
+        {ready ? (
+          <>
+            <Box sx={{ gridArea: 'map', minWidth: 0 }}>
+              <Box sx={{ position: 'relative', minWidth: 0 }}>
+                {/* Over the map's corner on wider screens, so the map lines up with the strategies */}
+                {showReleaseTiming ? (
+                  <Box
+                    sx={{
+                      position: { xs: 'static', md: 'absolute' },
+                      top: (theme) => theme.spacing(jtSpacing.gap.sm),
+                      left: (theme) => theme.spacing(jtSpacing.gap.sm),
+                      zIndex: 1,
+                      width: 'fit-content',
+                      maxWidth: 1,
+                      mb: { xs: jtSpacing.gap.sm, md: 0 },
+                      borderRadius: ranking.setToggle.radius,
+                      bgcolor: 'translucent.darkSurface',
+                    }}
+                  >
+                    <Segmented
+                      label="Calling on Reserves release timing"
+                      value={releaseView}
+                      options={releaseViewOptions}
+                      onChange={(value) => {
+                        setReleaseView(value)
+                        setPreviewPlaceId(null)
+                      }}
+                      dense
+                      wrap
+                    />
+                  </Box>
+                ) : null}
+                <Box
+                  sx={{
+                    position: 'relative',
+                    height: { xs: 420, md: 520, lg: 560 },
+                    overflow: 'hidden',
+                    border: 1,
+                    borderColor: 'base.500',
+                    ...regionalPreviewPopupSx('web'),
+                  }}
+                >
+                  {/* Static map: regions and pins are selectable, but the camera stays put */}
+                  <BaseMap
+                    mapStyleUrl={SALINITY_MAP_STYLE}
+                    initialViewState={REGIONAL_OVERVIEW}
+                    dragPan={false}
+                    dragRotate={false}
+                    scrollZoom={false}
+                    boxZoom={false}
+                    touchZoomRotate={false}
+                    touchPitch={false}
+                    doubleClickZoom={false}
+                    keyboard={false}
+                    attributionControl={false}
+                    cursor={mapCursor}
+                    interactiveLayerIds={interactiveLayerIds}
+                    onMouseMove={(event) =>
+                      setMapCursor(event.features?.length ? 'pointer' : 'default')
+                    }
+                    onMouseLeave={() => setMapCursor('default')}
+                    onClick={(event) => {
+                      const regionId = event.features?.find((feature) => feature.properties?.id)
+                        ?.properties?.id
+                      if (typeof regionId === 'string') selectOnMap(regionId)
+                    }}
+                    onMapReady={(map) => {
+                      mapRef.current = map
+                      registerRegionalMapPatterns(map, theme)
+                      setPatternsReady(true)
+                      moveToOverview(0)
+                    }}
+                  >
+                    <RegionalPlaceLayers
+                      places={mapPlaces}
+                      selectedPlaceId={previewPlaceId ?? focusedPlaceId}
+                      patternsReady={patternsReady}
+                      scale="web"
+                      onSelectPlace={(place) => selectOnMap(place.id)}
+                    />
+                    <StrategyAssetLayers
+                      scenarioSlug={scenarioSlug}
+                      activeSteps={activeStrategySteps}
+                      color={theme.palette.primary.main}
+                      outlineColor={theme.palette.common.white}
+                    />
+                    {previewPlace ? (
+                      <RegionalPlacePreview
+                        scenarioSlug={scenarioSlug}
+                        place={previewPlace}
+                        scale="web"
+                        onClose={() => setPreviewPlaceId(null)}
+                      />
+                    ) : null}
+                  </BaseMap>
+                </Box>
+                <MapLegend places={mapPlaces} />
+              </Box>
+            </Box>
+
+            {/* The scenario's strategies, left of the map */}
             {strategies.length ? (
-              <Box sx={{ borderTop: 3, borderColor: 'primary.main', pt: jtSpacing.component.md }}>
+              <Box
+                sx={{
+                  gridArea: 'strategies',
+                  minWidth: 0,
+                  borderTop: 3,
+                  borderColor: 'primary.main',
+                  pt: jtSpacing.component.md,
+                }}
+              >
                 <Typography variant="eyebrow" component="h3" sx={{ color: 'primary.main' }}>
-                  Strategies in this scenario
+                  {scenarioSlug === 'alternative-delta-outflows'
+                    ? 'Strategies in this variation'
+                    : 'Strategies in this scenario'}
                 </Typography>
-                <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, mt: jtSpacing.gap.sm }}>
+                <Box
+                  key={viewKey}
+                  component={motion.ol}
+                  {...fadeIn}
+                  sx={{ listStyle: 'none', m: 0, p: 0, mt: jtSpacing.gap.sm }}
+                >
                   {strategies.map((strategy, index) => (
                     <Box
                       component="li"
@@ -570,28 +756,30 @@ export default function RegionalSalinitySummary({
                         <Typography variant="chartValueLarge" sx={{ color: 'primary.main' }}>
                           {String(index + 1).padStart(2, '0')}
                         </Typography>
-                        <IconButton
-                          size="small"
-                          onClick={() => toggleStrategyStep(index)}
-                          aria-label={`${activeStrategySteps.has(index) ? 'Hide' : 'Show'} ${strategy.title} on map`}
-                          aria-pressed={activeStrategySteps.has(index)}
-                          sx={{
-                            mt: jtSpacing.gap.xs,
-                            color: activeStrategySteps.has(index) ? 'base.900' : 'primary.main',
-                            bgcolor: activeStrategySteps.has(index)
-                              ? 'primary.main'
-                              : 'transparent',
-                            border: 1,
-                            borderColor: 'primary.main',
-                            '&:hover': {
+                        {strategy.showOnMap === false ? null : (
+                          <IconButton
+                            size="small"
+                            onClick={() => toggleStrategyStep(index)}
+                            aria-label={`${activeStrategySteps.has(index) ? 'Hide' : 'Show'} ${strategy.title} on map`}
+                            aria-pressed={activeStrategySteps.has(index)}
+                            sx={{
+                              mt: jtSpacing.gap.xs,
+                              color: activeStrategySteps.has(index) ? 'base.900' : 'primary.main',
                               bgcolor: activeStrategySteps.has(index)
-                                ? 'primary.light'
-                                : 'translucent.100',
-                            },
-                          }}
-                        >
-                          <MapOutlinedIcon fontSize="small" />
-                        </IconButton>
+                                ? 'primary.main'
+                                : 'transparent',
+                              border: 1,
+                              borderColor: 'primary.main',
+                              '&:hover': {
+                                bgcolor: activeStrategySteps.has(index)
+                                  ? 'primary.light'
+                                  : 'translucent.100',
+                              },
+                            }}
+                          >
+                            <MapOutlinedIcon fontSize="small" />
+                          </IconButton>
+                        )}
                       </Box>
                       <Box>
                         <Typography variant="cardTitle" component="h4">
@@ -610,137 +798,71 @@ export default function RegionalSalinitySummary({
               </Box>
             ) : null}
 
-            <Box sx={{ position: 'relative', minWidth: 0 }}>
-              {/* Over the map's corner on wider screens, so the map lines up with the strategies */}
-              {showReleaseTiming ? (
-                <Box
-                  sx={{
-                    position: { xs: 'static', md: 'absolute' },
-                    top: (theme) => theme.spacing(jtSpacing.gap.sm),
-                    left: (theme) => theme.spacing(jtSpacing.gap.sm),
-                    zIndex: 1,
-                    width: 'fit-content',
-                    maxWidth: 1,
-                    mb: { xs: jtSpacing.gap.sm, md: 0 },
-                    borderRadius: ranking.setToggle.radius,
-                    bgcolor: 'translucent.darkSurface',
-                  }}
-                >
-                  <Segmented
-                    label="Calling on Reserves release timing"
-                    value={releaseView}
-                    options={releaseViewOptions}
-                    onChange={(value) => {
-                      setReleaseView(value)
-                      setPreviewPlaceId(null)
-                    }}
-                    dense
-                    wrap
-                  />
-                </Box>
-              ) : null}
-              <Box
-                sx={{
-                  position: 'relative',
-                  height: { xs: 420, md: 560 },
-                  overflow: 'hidden',
-                  border: 1,
-                  borderColor: 'base.500',
-                  ...regionalPreviewPopupSx('web'),
-                }}
-              >
-                {/* Static map: regions and pins are selectable, but the camera stays put */}
-                <BaseMap
-                  mapStyleUrl={SALINITY_MAP_STYLE}
-                  initialViewState={REGIONAL_OVERVIEW}
-                  dragPan={false}
-                  dragRotate={false}
-                  scrollZoom={false}
-                  boxZoom={false}
-                  touchZoomRotate={false}
-                  touchPitch={false}
-                  doubleClickZoom={false}
-                  keyboard={false}
-                  attributionControl={false}
-                  cursor={mapCursor}
-                  interactiveLayerIds={interactiveLayerIds}
-                  onMouseMove={(event) =>
-                    setMapCursor(event.features?.length ? 'pointer' : 'default')
-                  }
-                  onMouseLeave={() => setMapCursor('default')}
-                  onClick={(event) => {
-                    const regionId = event.features?.find((feature) => feature.properties?.id)
-                      ?.properties?.id
-                    if (typeof regionId === 'string') selectOnMap(regionId)
-                  }}
-                  onMapReady={(map) => {
-                    mapRef.current = map
-                    registerRegionalMapPatterns(map, theme)
-                    setPatternsReady(true)
-                    moveToOverview(0)
-                  }}
-                >
-                  <RegionalPlaceLayers
-                    places={mapPlaces}
-                    selectedPlaceId={previewPlaceId ?? focusedPlaceId}
-                    patternsReady={patternsReady}
-                    scale="web"
-                    onSelectPlace={(place) => selectOnMap(place.id)}
-                  />
-                  <StrategyAssetLayers
-                    scenarioSlug={scenarioSlug}
-                    activeSteps={activeStrategySteps}
-                    color={theme.palette.primary.main}
-                    outlineColor={theme.palette.common.white}
-                  />
-                  {previewPlace ? (
-                    <RegionalPlacePreview
-                      scenarioSlug={scenarioSlug}
-                      place={previewPlace}
-                      scale="web"
-                      onClose={() => setPreviewPlaceId(null)}
-                    />
-                  ) : null}
-                </BaseMap>
-              </Box>
-              <MapLegend places={mapPlaces} />
+            {/* Every region's events on one simulation timeline */}
+            <Box
+              key={viewKey}
+              component={motion.div}
+              {...fadeIn}
+              sx={{ gridArea: 'timeline', minWidth: 0 }}
+            >
+              <RegionalStackedTimeline
+                scenarioSlug={scenarioSlug}
+                places={places}
+                provisional={provisional}
+                focusedPlaceId={focusedPlaceId}
+                onFocusPlace={focusFromTimeline}
+              />
             </Box>
-          </Box>
 
-          {/* Every region's events on one simulation timeline */}
-          <Box sx={{ mt: jtSpacing.section.md }}>
-            <RegionalStackedTimeline
-              scenarioSlug={scenarioSlug}
-              places={places}
-              provisional={provisional}
-              seaLevelRise={seaLevelRise}
-              focusedPlaceId={focusedPlaceId}
-              onFocusPlace={focusFromTimeline}
-            />
+            {/* Beside the timeline: the way into the explorer */}
             <Box
               sx={{
-                mt: jtSpacing.component.lg,
+                gridArea: 'side',
+                minWidth: 0,
                 display: 'flex',
-                flexDirection: { xs: 'column', sm: 'row' },
-                alignItems: { xs: 'flex-start', sm: 'center' },
-                gap: jtSpacing.gap.md,
+                flexDirection: 'column',
+                gap: jtSpacing.component.lg,
               }}
             >
-              <Typography variant="body1" sx={{ color: 'base.100' }}>
-                Want to explore salinity patterns in more detail?
-              </Typography>
-              <Button
-                component={Link}
-                to={explorerHref}
-                variant="outlined"
-                endIcon={<ArrowForwardIcon />}
+              {/* The explorer gets its own card so the way into the full data stands out. */}
+              <Box
+                component="aside"
+                aria-labelledby="explorer-card-title"
+                sx={{
+                  p: { xs: jtSpacing.component.md, md: jtSpacing.component.lg },
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: jtSpacing.gap.md,
+                  bgcolor: 'surface',
+                  border: 1,
+                  borderColor: 'primary.main',
+                  borderRadius: 2,
+                }}
               >
-                Open salinity difference explorer
-              </Button>
+                <Typography id="explorer-card-title" variant="h4" component="h3">
+                  Want to explore Delta salinity in detail?
+                </Typography>
+                <Typography variant="body1" sx={{ color: 'base.100' }}>
+                  The salinity difference explorer compares this future with business as usual in
+                  further detail: across monitoring stations over days. You can draw on the map to
+                  examine the exact local salinity change over time and space. It also includes
+                  D-1641 exceedance and boundary conditions to help interpret the salinity
+                  differences.
+                </Typography>
+                <Button
+                  component={Link}
+                  to={explorerHref}
+                  variant="contained"
+                  endIcon={<ArrowForwardIcon />}
+                >
+                  Open salinity difference explorer
+                </Button>
+              </Box>
             </Box>
-          </Box>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </Box>
     </Box>
   )
 }

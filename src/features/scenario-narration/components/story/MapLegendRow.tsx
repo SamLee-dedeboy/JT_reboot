@@ -1,15 +1,23 @@
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, ButtonBase, Collapse, Stack, Typography } from '@mui/material'
 import { useId, useState, type ReactNode } from 'react'
+import type { StoryPhoto } from '@/content/scenarios'
 import type { LegendItem } from '@/map/scenarios/config'
 import { jtSpacing } from '@/theme'
+import HighlightPhoto from './HighlightPhoto'
 import ScenarioChip from './ScenarioChip'
 
 /** Wide enough for the toggle's label, so titles line up from row to row. */
 const symbolColumnWidth = 124
+/** A row's photo column: a fair share of the row, within bounds. */
+const photoColumn = 'clamp(9rem, 32%, 14rem)'
 
 interface HighlightProps {
   title: string
+  /** A short line above the title, such as the elevation zone a habitat belongs to. */
+  kicker?: string
+  /** Puts the map toggle above the text at every width, for narrow columns. */
+  stacked?: boolean
   summary?: string
   paragraphs?: string[]
   /** The map symbol for this row. Rows without a map feature have no chip or toggle. */
@@ -19,10 +27,14 @@ interface HighlightProps {
   dimmed?: boolean
   onSelect?: () => void
   renderText?: (text: string) => ReactNode
+  /** A photo of the habitat, beside the row from sm up and above it on phones. */
+  photo?: StoryPhoto
 }
 
 export default function MapLegendRow({
   title,
+  kicker,
+  stacked = false,
   summary,
   paragraphs = [],
   symbol,
@@ -30,25 +42,15 @@ export default function MapLegendRow({
   dimmed = false,
   onSelect,
   renderText,
+  photo,
 }: HighlightProps) {
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
+  // Beside a photo the toggle sits above the text, as in a narrow column
+  const stackToggle = stacked || photo != null
 
-  return (
-    <Box
-      component="section"
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: symbol
-          ? { xs: 'minmax(0, 1fr)', sm: `${symbolColumnWidth}px minmax(0, 1fr)` }
-          : 'minmax(0, 1fr)',
-        columnGap: jtSpacing.component.md,
-        rowGap: jtSpacing.component.xs,
-        py: jtSpacing.component.lg,
-        borderTop: 1,
-        borderColor: 'border.subtle',
-      }}
-    >
+  const body = (
+    <>
       {symbol && !onSelect && <ScenarioChip symbol={symbol} />}
       {symbol && onSelect && (
         <ButtonBase
@@ -58,8 +60,8 @@ export default function MapLegendRow({
           sx={(theme) => ({
             alignSelf: 'start',
             justifySelf: 'start',
-            flexDirection: { xs: 'row', sm: 'column' },
-            alignItems: { xs: 'center', sm: 'flex-start' },
+            flexDirection: stackToggle ? 'row' : { xs: 'row', sm: 'column' },
+            alignItems: stackToggle ? 'center' : { xs: 'center', sm: 'flex-start' },
             gap: jtSpacing.gap.sm,
             minHeight: 44,
             color: selected ? 'primary.main' : 'base.100',
@@ -101,6 +103,15 @@ export default function MapLegendRow({
       )}
 
       <Box sx={{ minWidth: 0 }}>
+        {kicker && (
+          <Typography
+            variant="columnHead"
+            component="p"
+            sx={{ mb: jtSpacing.gap.xs, color: selected ? 'primary.main' : 'base.200' }}
+          >
+            {kicker}
+          </Typography>
+        )}
         <Typography
           variant="h4"
           component="h4"
@@ -159,6 +170,48 @@ export default function MapLegendRow({
           </Box>
         )}
       </Box>
+    </>
+  )
+
+  const row = {
+    columnGap: jtSpacing.component.md,
+    py: jtSpacing.component.lg,
+    borderTop: 1,
+    borderColor: 'border.subtle',
+  }
+
+  if (photo) {
+    return (
+      <Box
+        component="section"
+        sx={{
+          ...row,
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: `${photoColumn} minmax(0, 1fr)` },
+          rowGap: jtSpacing.component.sm,
+          alignItems: 'start',
+        }}
+      >
+        <HighlightPhoto photo={photo} color={symbol?.color} />
+        <Box sx={{ display: 'grid', rowGap: jtSpacing.component.xs, minWidth: 0 }}>{body}</Box>
+      </Box>
+    )
+  }
+
+  return (
+    <Box
+      component="section"
+      sx={{
+        ...row,
+        display: 'grid',
+        gridTemplateColumns:
+          symbol && !stacked
+            ? { xs: 'minmax(0, 1fr)', sm: `${symbolColumnWidth}px minmax(0, 1fr)` }
+            : 'minmax(0, 1fr)',
+        rowGap: jtSpacing.component.xs,
+      }}
+    >
+      {body}
     </Box>
   )
 }

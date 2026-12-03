@@ -1,8 +1,8 @@
-// Pieces every section of the modeling page uses: its spacing, text width and headings.
+// Pieces every section of the method page uses: its headings and key phrases.
 import { Box, Typography } from '@mui/material'
 import { type ReactNode } from 'react'
 import { jtSpacing } from '@/theme'
-import { textMaxWidth } from './sectionStyles'
+import { textMaxWidth } from '../shared/sectionStyles'
 
 /** A key phrase picked out of running text, in bold primary blue. */
 export function KeyPhrase({ children }: { children: ReactNode }) {
@@ -13,39 +13,34 @@ export function KeyPhrase({ children }: { children: ReactNode }) {
   )
 }
 
-export function SubsectionHeading({
+/** A section's title, with its lead paragraph under it. */
+export function SectionHeading({
   id,
   title,
-  color,
   children,
 }: {
   id: string
   title: ReactNode
-  color?: string
   children?: ReactNode
 }) {
   return (
-    <>
-      <Typography id={id} variant="h3" component="h3" sx={{ color }}>
+    <Box sx={{ mb: jtSpacing.component.lg }}>
+      <Typography id={id} variant="h2">
         {title}
       </Typography>
       {children && (
         <Typography
           variant="body1"
-          sx={{
-            mt: jtSpacing.gap.sm,
-            color: 'base.100',
-            maxWidth: textMaxWidth,
-          }}
+          sx={{ mt: jtSpacing.gap.md, color: 'base.100', maxWidth: textMaxWidth }}
         >
           {children}
         </Typography>
       )}
-    </>
+    </Box>
   )
 }
 
-/** One labeled block within a group of futures. */
+/** One labeled block within a section. */
 export function GroupBlock({
   id,
   title,

@@ -78,10 +78,13 @@ function placeWithPatterns(place: RegionalPlace, patterns: RegionalPlace['patter
 /** Curated, ordered places with excluded patterns removed and trends recomputed. */
 export function useCuratedRegionalPlaces(scenarioSlug: string, scenarioKeyOverride?: string) {
   const {
-    places: sourcePlaces,
+    places: loadedPlaces,
+    previousPlaces,
     loading,
     error,
   } = useRegionalPlaces(scenarioSlug, scenarioKeyOverride)
+  // While the next scenario loads, the last one stays on screen; `loading` says it's stale.
+  const sourcePlaces = loading ? previousPlaces : loadedPlaces
   const places = useMemo(
     () =>
       sortRegionalPlaces(

@@ -25,12 +25,18 @@ export const newGreenWatershed: ScenarioContent = {
         'Land subsidence can be stopped and reversed through a variety of adaptive land-use strategies. No single intervention is appropriate everywhere. ',
         'The Delta Islands Adaptations research project demonstrates techniques that may be applied across the Delta to support this reversal. These strategies are incorporated into the New Green Watershed scenario, based on their current elevation.',
       ],
+      figure: 'landElevation',
       highlights: [
         {
           title: 'Restoring tidal wetlands',
           summary:
             'Near sea level, restored tidal wetlands, such as areas of Suisun Marsh, could reshape water and salinity movement while creating habitat and spaces for recreation and cultural practices.',
           mapHabitatType: 'tidal',
+          photo: {
+            image: '/images/habitats/dutch-slough-tidal-marsh.webp',
+            alt: 'Aerial view of the restored Dutch Slough tidal marsh near Oakley, threaded with channels',
+            credit: 'Ken James / California Department of Water Resources',
+          },
           paragraphs: [],
         },
         {
@@ -38,6 +44,11 @@ export const newGreenWatershed: ScenarioContent = {
           summary:
             'Keeping water in peat soils can stop the ground from sinking while supporting farming, habitat, carbon storage, and cultural uses. In deeply to moderately subsided Delta areas that remain protected by levees, the central strategy is to keep peat soils wet, so they stop decomposing and sinking.',
           mapHabitatType: 'soil',
+          photo: {
+            image: '/images/habitats/twitchell-island-wetlands.webp',
+            alt: 'Aerial view of flooded wetland cells on subsided peat soils at Twitchell Island',
+            credit: 'Xavier Mascareñas / California Department of Water Resources',
+          },
           paragraphs: [
             'These lands could support a flexible mosaic of wetter uses, including rice farming, paludiculture, floating wetlands, and managed wetlands. Different practices could be designed for different benefits, such as tule production or plankton maximization. These land uses may also store carbon, create habitat, and provide new recreational and eco-cultural opportunities.',
           ],
@@ -47,6 +58,11 @@ export const newGreenWatershed: ScenarioContent = {
           summary:
             'Transitional areas vary from subtidal to supratidal elevations. Because many species use the ecotones between these habitats, restoring connections among tidal areas, river channels, floodplains, and higher ground could provide unusually high ecological value.',
           mapHabitatType: 'transitional',
+          photo: {
+            image: '/images/habitats/tides-end-wetlands.webp',
+            alt: 'Seasonal wetlands and marsh grasses at the Tide’s End restoration site in Yolo County',
+            credit: 'Ken James / California Department of Water Resources',
+          },
           paragraphs: [
             'These connections would give plants and wildlife more room to move among habitats as water levels rise and could reconnect Delta channels with non-subsided floodplains along the Delta’s edges.',
           ],
@@ -66,6 +82,10 @@ export const newGreenWatershed: ScenarioContent = {
     {
       role: 'supporting',
       title: 'Restoring the watershed upstream',
+      banner: {
+        image: '/images/banners/evaluation/criterion-ecology.webp',
+        alt: 'Aerial view of a Delta floodplain with a levee, wetlands and wind turbines on the horizon',
+      },
       paragraphs: [
         "Adaptation does not stop at the Delta's boundary.",
         'The Bay-Delta watershed covers nearly half of California. Water reaching the Delta has already traveled through forests, meadows, rivers, floodplains, farms, and communities. How these upstream landscapes are managed affects how quickly water moves downstream and how much water the landscape can temporarily hold.',
@@ -77,6 +97,11 @@ export const newGreenWatershed: ScenarioContent = {
           summary:
             'Forest stewardship can reduce severe wildfire risk and create healthier conditions for habitat, meadows, and the wider watershed.',
           exploreHabitat: 'forest',
+          photo: {
+            image: '/images/habitats/stanislaus-forest.webp',
+            alt: 'Aerial view of conifer forest along a river in the Stanislaus River watershed',
+            credit: 'California Department of Water Resources',
+          },
           paragraphs: [
             'Forest thinning, mastication of trees, prescribed and cultural burning, and other stewardship practices can remove excess fuels and create a more varied forest structure. Existing research indicates that these changes can reduce the risk of severe wildfire, improve habitat, and create conditions that support nearby meadow and watershed restoration.',
           ],
@@ -86,6 +111,11 @@ export const newGreenWatershed: ScenarioContent = {
           summary:
             'Repairing eroded mountain meadows helps them hold and slowly release water while rebuilding wetland habitat.',
           exploreHabitat: 'meadow',
+          photo: {
+            image: '/images/habitats/thompson-meadow.webp',
+            alt: 'A restored mountain meadow of grasses and wildflowers ringed by pines at Thompson Meadow',
+            credit: 'California Department of Water Resources',
+          },
           paragraphs: [
             'Eroded stream channels can drain mountain meadows and lower their water tables. Restoration techniques—including filling incised channels, constructing beaver dam analogs, and removing encroaching conifers—can slow and spread streamflow across the meadow. Studies show that these techniques create barriers to streamflow, thereby allowing more water to soak into the soil, supporting wetland plant communities, and creating habitat for diverse species.',
           ],
@@ -95,6 +125,11 @@ export const newGreenWatershed: ScenarioContent = {
           summary:
             'Reconnected floodplains give high flows more room to spread out, easing pressure on levees while restoring shallow-water habitat.',
           exploreHabitat: 'floodplain',
+          photo: {
+            image: '/images/habitats/grizzly-slough-floodplain.webp',
+            alt: 'Aerial view of a channel winding across the reconnected Grizzly Slough floodplain beside the Cosumnes River',
+            credit: 'Xavier Mascareñas / California Department of Water Resources',
+          },
           paragraphs: [
             'Floodplains give high river flows room to spread out, slow down, and create shallow-water habitat. Reconnecting them could reduce pressure on existing levees and nearby upstream communities while restoring wetlands and riverbank habitat.',
             'One approach is a levee setback: a new levee is constructed farther from the river, and portions of the original levee are then removed or opened. This gives the river more space during floods while maintaining protection for developed and agricultural areas behind the setback levee.',
@@ -109,10 +144,15 @@ export const newGreenWatershed: ScenarioContent = {
         {
           id: 'ecocultural-stewardship',
           title: 'Advancing eco-cultural restoration and Indigenous stewardship',
+          banner: {
+            image: '/images/banners/evaluation/criterion-ecocultural-restoration.webp',
+            alt: 'Calm marsh water with a bridge on the horizon',
+          },
           paragraphs: [
             'New Green Watershed considers more than hydrologic and ecological outcomes. It also examines how restoration could support Indigenous access, authority, knowledge, and stewardship across the watershed.',
             'Potential eco-cultural benefits include:',
           ],
+          mapToggle: 'territories',
           orderedItems: [
             'Restoring native ecosystems and ecosystem functions through land-use changes and improved environmental flows',
             'Expanding access to landscapes for stewardship, subsistence, ceremony, and cultural practices',

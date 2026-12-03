@@ -36,7 +36,6 @@ export const LANDING_PANELS = [
     id: 'whats-next',
     railLabel: "What's Next?",
     title: "What's next?",
-    body: 'Dive deeper into the scenarios — examine the modeling results for each future, review the criteria used to evaluate them, test how scenarios change with two feet of sea-level rise, and compare the scenarios from diverse perspectives through visualizations.',
     bgcolor: 'base.700',
   },
 ] as const
@@ -127,26 +126,32 @@ export const ADAPTATION_CARDS = [
   },
 ]
 
+/** The What's next lead: the first words in the accent color, then the rest. */
+export const NEXT_STEPS_LEAD = {
+  emphasis: 'Dive deeper into the scenarios',
+  body: 'see where and when salinity changes, how six criteria evaluate each future, and how the futures rank when you set the priorities.',
+}
+
 export const NEXT_STEPS = [
   {
     number: '01',
-    title: 'Modeling',
-    body: 'See how each future is represented in the hydrodynamic model, then explore modeled salinity for the outflow variations, the adaptation scenarios, and the adaptation scenarios with two feet of sea-level rise.',
+    title: 'Scenario Modeling',
+    body: 'See where and when salinity changes across the Delta for the outflow variations and the adaptation scenarios, including the adaptation scenarios with two feet of sea-level rise.',
     label: 'Explore modeling',
     href: '/scenarios/modeling',
   },
   {
     number: '02',
-    title: 'Evaluation',
-    body: 'Review the five criteria used to evaluate each scenario (ecology, environmental justice, eco-cultural restoration, recreation, and the economy) and how one scenario looks across all of them.',
-    label: 'Review evaluation',
+    title: 'Scenario Evaluation',
+    body: 'Six criteria (water quality and regulation, ecology, environmental justice, eco-cultural restoration, recreation, and the economy) evaluate every scenario. See what each one measures, then choose a scenario to read its takeaways on one map.',
+    label: 'Explore evaluation',
     href: '/scenarios/evaluation',
   },
   {
     number: '03',
-    title: 'Scenario ranking',
-    body: 'Use the ranking visualization to compare overall scenario scores and see how different priorities and weighting choices affect which futures rise to the top.',
-    label: 'Open ranking visualization',
+    title: 'Scenario Ranking',
+    body: 'Rank the futures overall and adjust how much each criterion counts, or compare every scenario within one criterion, with the evidence behind each score.',
+    label: 'Explore ranking',
     href: '/scenarios/ranking',
   },
 ] as const

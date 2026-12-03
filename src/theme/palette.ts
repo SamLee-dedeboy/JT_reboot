@@ -56,6 +56,7 @@ export const palette = {
     primaryPink: 'rgba(251,1,105,0.18)',
     orange: 'rgba(247,124,59,0.18)',
     orangeSubtle: 'rgba(247,124,59,0.10)',
+    yellowSubtle: 'rgba(242,200,32,0.12)',
     brickSubtle: 'rgba(214,69,61,0.10)',
     textShadow: 'rgba(16,22,24,0.6)',
     textShadowStrong: 'rgba(16,22,24,0.85)',
@@ -122,6 +123,15 @@ export const palette = {
     // brand.primaryBlue.
     marsh: '#51a2bd',
     loss: '#b9685e',
+  },
+  // New Green Watershed's Delta lands by elevation: one green-teal hue (OKLCH h 180) whose
+  // lightness falls with the land (L 0.80, 0.68, 0.56), so the steps read as one sequence, not
+  // categories. How far land has sunk is a separate dark shade
+  // (map.scenarios.newGreenWatershedSubsidence) laid over the ramp.
+  elevation: {
+    upland: '#97cabf',
+    tidal: '#61a89a',
+    subsided: '#3b8376',
   },
   visualization: {
     // Single light neutral for monochrome chart series (9.9:1 on the card surface).

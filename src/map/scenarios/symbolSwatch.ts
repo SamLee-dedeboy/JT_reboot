@@ -23,6 +23,9 @@ export function symbolSwatchSx(item: LegendItem, selected: boolean) {
       backgroundSize: item.pattern === 'dots' ? '8px 8px' : undefined,
     }
   }
+  if (item.kind === 'fill') {
+    return { bgcolor: item.color ?? (selected ? highlight : mutedFeature) }
+  }
   if (item.kind === 'line') {
     return {
       ...mark,

@@ -165,11 +165,14 @@ export function buildJourney(
       route: '/scenarios/modeling',
       status: status('/scenarios/modeling'),
       sees: [
-        'How are scenarios modeled?',
-        `Where does salinity change? Pick ${scenario.title}`,
+        `Where does salinity get saltier and fresher? Pick ${scenario.title}`,
         'Saltier and fresher places, then the timeline',
+        'How are scenarios modeled? (geometry-based and flow-based)',
       ],
-      branches: [{ label: 'Scenario explorer', to: '/pages/scenario-explorer' }],
+      branches: [
+        { label: 'Scenario explorer', to: '/pages/scenario-explorer' },
+        { label: 'How scenarios are modeled', to: '/scenarios/modeling/method' },
+      ],
     },
     {
       id: 'criteria',

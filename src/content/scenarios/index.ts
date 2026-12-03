@@ -42,6 +42,6 @@ export const slrScenarioSlugs = [
   'bolster-and-fortify',
 ] as const
 
-export type { ChapterRole, ScenarioChapter, ScenarioContent } from './types'
+export type { ChapterRole, ScenarioChapter, ScenarioContent, StoryPhoto } from './types'
 export { chapterRoles, storyInReadingOrder } from './chapterOrder'
 export type { OrderedChapter } from './chapterOrder'
