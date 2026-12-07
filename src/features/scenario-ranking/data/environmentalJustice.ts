@@ -182,8 +182,7 @@ export const ENVIRONMENTAL_JUSTICE: TeamData = {
             details: [
               '++New Green Watershed++ was the leading scenario, attributed to the flood risk benefits associated with upland restoration.',
               '++Bolster & Fortify++ performed second-best; while fortification of levees definitely reduces flood risk, these benefits are only observed along the freshwater corridor pathway, not the entire Delta.',
-              'Lastly, ++A Tunnel++ was expected to slightly decrease flood risk, on the assumption that the two northern intakes would intercept water in high storm events prior to inundation into the Delta.',
-              '++Eco Machine++ and ++Calling on Reserves++ did not deviate from baseline.',
+              '++Eco Machine++, ++Calling on Reserves++ and ++A Tunnel++ did not deviate from baseline.',
             ],
           },
           measures: 'Flood risk across the Delta.',
@@ -728,7 +727,7 @@ export const ENVIRONMENTAL_JUSTICE: TeamData = {
         points: [
           {
             label: 'Flood risk',
-            text: 'There is a slight decrease in flood risk attributed to A Tunnel, on the assumption that the two northern intakes would intercept water in high storm events prior to inundation into the Delta.',
+            text: 'There is no change from Business as Usual in flood risk for this scenario.',
           },
         ],
       },
@@ -745,7 +744,7 @@ export const ENVIRONMENTAL_JUSTICE: TeamData = {
         },
 
         // Flood risk attenuation (score)
-        'ej-flood': 1,
+        'ej-flood': 0,
 
         // Water age + temperature (score)
         'ej-waterage': 0,
@@ -776,7 +775,7 @@ export const ENVIRONMENTAL_JUSTICE: TeamData = {
       },
       steps: {
         // Flood risk attenuation › Flood risk descriptive change from Business as Usual (score)
-        'ej-flood-judgement': 1,
+        'ej-flood-judgement': 0,
       },
     },
 
