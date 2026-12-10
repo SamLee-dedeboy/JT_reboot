@@ -9,7 +9,7 @@ import HabitatCards from './HabitatCards'
 import HighlightedParagraph from './HighlightedParagraph'
 import LandElevationDiagram from './LandElevationDiagram'
 import LocationCards from './LocationCards'
-import MapLegendRow from './MapLegendRow'
+import MapLegendRow, { MapToggle } from './MapLegendRow'
 import ScenarioChip, { chipWidth } from './ScenarioChip'
 import SectionBanner from './SectionBanner'
 import TerritoriesButton from './TerritoriesButton'
@@ -47,6 +47,7 @@ export default function StoryChapter({
   // The elevation chapter lays its habitats beside the elevation scale from sm up; below that
   // the scale stands alone above the usual list.
   const showExplorer = chapter.figure === 'landElevation' && isSmUp
+  const chipColumn = chapter.chip != null && !chapter.banner
   const highlightsAsCards =
     chapter.highlights?.every((highlight) => highlight.exploreHabitat != null) ?? false
 
@@ -82,6 +83,22 @@ export default function StoryChapter({
     )
   }
 
+  // On a location banner the map toggle sits under the photo
+  const renderMapToggle = (highlight: NonNullable<ScenarioChapter['highlights']>[number]) => {
+    const key = highlight.mapSelectionKey
+    const symbol = key ? getLegendItem(scenarioSlug, key) : undefined
+    if (!key || !symbol) return null
+    return (
+      <MapToggle
+        title={highlight.title.split(':')[0]}
+        symbol={symbol}
+        selected={selectedHabitatType === key}
+        dimmed={selectedHabitatType != null && selectedHabitatType !== key}
+        onSelect={() => onSelectHabitat((current) => (current === key ? null : key))}
+      />
+    )
+  }
+
   return (
     <Box
       component="section"
@@ -97,7 +114,8 @@ export default function StoryChapter({
         // A banner's own fade marks the start of the chapter, so it needs no rule above it
         borderTop: chapter.banner ? 0 : 1,
         borderColor: 'border.subtle',
-        ...(chapter.chip && {
+        // A chip sits in a column beside the title, or on the banner when there is one
+        ...(chipColumn && {
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', sm: `${chipWidth}px minmax(0, 1fr)` },
           columnGap: jtSpacing.component.md,
@@ -105,13 +123,18 @@ export default function StoryChapter({
         }),
       }}
     >
-      {chapter.chip && (
+      {chipColumn && (
         <Box sx={{ gridRow: { sm: '1 / 3' }, justifySelf: 'start' }}>
           <ScenarioChip>{chapter.chip}</ScenarioChip>
         </Box>
       )}
       {chapter.banner ? (
-        <SectionBanner image={chapter.banner.image} alt={chapter.banner.alt} headingLevel="h3">
+        <SectionBanner
+          image={chapter.banner.image}
+          alt={chapter.banner.alt}
+          headingLevel="h3"
+          chip={chapter.chip && <ScenarioChip>{chapter.chip}</ScenarioChip>}
+        >
           {chapter.title}
         </SectionBanner>
       ) : (
@@ -124,7 +147,7 @@ export default function StoryChapter({
         sx={{
           mt: jtSpacing.component.lg,
           minWidth: 0,
-          ...(chapter.chip && { gridColumn: { sm: 2 } }),
+          ...(chipColumn && { gridColumn: { sm: 2 } }),
         }}
       >
         {chapter.paragraphs.map((paragraph) => (
@@ -164,7 +187,11 @@ export default function StoryChapter({
           />
         )}
         {chapter.highlights && chapter.highlightsLayout === 'locationCards' && (
-          <LocationCards highlights={chapter.highlights} renderText={renderText} />
+          <LocationCards
+            highlights={chapter.highlights}
+            renderText={renderText}
+            renderMapToggle={renderMapToggle}
+          />
         )}
         {chapter.highlights && !highlightsAsCards && !chapter.highlightsLayout && (
           <Box

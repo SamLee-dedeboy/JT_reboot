@@ -1,4 +1,4 @@
-// Global site navigation config, shared by the Navbar and the internal Site Map.
+// Global site navigation config, used by the Navbar (desktop and mobile).
 export interface DropdownItem {
   label: string
   href: string
@@ -73,11 +73,7 @@ export const navItems: NavItem[] = [
   },
   {
     label: 'Co-Designing',
-    caption: 'Explore the collaborative process, participant input, and workshop materials.',
-    dropdown: [
-      { label: 'Co-Design Experience', href: '/pages/co-design-dashboard' },
-      { label: 'Workshop Reports', href: '#', disabled: true },
-    ],
+    href: '/pages/co-design-dashboard',
   },
   {
     label: 'Future Scenarios',
@@ -99,19 +95,19 @@ export const navItems: NavItem[] = [
         label: 'Methods and Results',
         items: [
           {
-            label: 'Salinity Modeling',
+            label: 'Where and When Gets Saltier',
             href: '/scenarios/modeling',
             caption: 'See how salinity changes under each future',
             children: [
               {
                 label: 'How Scenarios Are Modeled',
                 href: '/scenarios/modeling/method',
-                hint: 'The models, baselines and how each future is built',
+                hint: 'Technical details on how each future is built',
               },
               {
-                label: 'Salinity Pattern Explorer',
+                label: 'Salinity Difference Explorer',
                 href: '/pages/scenario-explorer',
-                hint: 'Explore changes across stations and time',
+                hint: 'Advanced salinity data exploration across stations and time',
               },
             ],
           },

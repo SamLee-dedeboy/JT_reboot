@@ -11,8 +11,9 @@ export type GovernanceScenarioKey = Extract<
 
 /**
  * One Adaptation Plan action. A score is the team's alignment code for one scenario:
- * A 1.00 directly performed, B 0.75 partly, C 0.50 a likely precondition, D 0.25
- * supportive with changes, E 0.20 broadly helpful with no tie-in, X 0 irrelevant.
+ * A 1.00 core (implemented in the scenario), B 0.75 intermediate (partly implemented),
+ * C 0.50 peripheral (loosely associated or supportive), E 0.10 broadly beneficial
+ * (incidentally supports salinity management), X 0 unrelated.
  */
 export interface GovernanceAction {
   /** FL-1-1, ECO-3-2, ... */

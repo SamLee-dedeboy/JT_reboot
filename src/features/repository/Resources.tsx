@@ -117,7 +117,7 @@ export default function Resources() {
               This wiki serves as a collaborative platform for sharing information, resources, and
               documentation related to modeling efforts focused on the Delta ecosystem.
             </Typography>
-            <ActionButton label="Model inventory" href="#" />
+            <ActionButton label="Model inventory" />
           </Box>
         </ScrollReveal>
       </PageSection>

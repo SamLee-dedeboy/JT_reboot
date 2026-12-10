@@ -10,25 +10,17 @@ import { scenarioMarkerIds, scenarioPatternIds, type ScenarioPattern } from './p
 export type MapScope = 'delta' | 'statewide' | 'statewide-ecocultural'
 export type { MapBounds }
 
-export interface MapAnnotations {
-  labels: Array<{
-    text: string
-    coordinates: [number, number]
-    anchor: 'left' | 'right' | 'top-left'
-    /** Solid white, for the labels that should draw the eye first. */
-    solid?: boolean
-    /** Pixel offset that keeps the label clear of its point or line feature. */
-    offset?: [number, number]
-  }>
-}
-
 export interface AreaLabel {
   text: string
-  /** The selection the label belongs to: it dims while another is shown. */
-  selectionKey: string
+  /** The selection the label belongs to: it dims while another is shown. Without one it always shows. */
+  selectionKey?: string
   coordinates: [number, number]
-  /** A line down to the area, for a chip set above an area too small to hold it. */
+  /** A line to the area, in px, for a chip set beside an area too small to hold it. */
   leader?: number
+  /** A dot in the chip, in the color the map draws its feature. */
+  color?: string
+  /** Which side of its area a chip with a leader sits on; above unless set. */
+  side?: 'above' | 'below' | 'left' | 'right'
 }
 
 export interface Config {
@@ -44,9 +36,6 @@ export interface Config {
   bounds: Partial<Record<MapScope, MapBounds>>
   /** Only for maps that zoom in on a selected feature; the others highlight it in place. */
   selectionBounds?: Record<string, MapBounds>
-  /** Space kept free at the top of the view, for features that would sit under the legend. */
-  legendClearance?: number
-  annotations?: MapAnnotations
   /** Names areas on the map in chips that show with their layers, in place of a key. */
   areaLabels?: AreaLabel[]
   /** Leaves the key off the map, where the map names its features itself. */
@@ -192,6 +181,8 @@ interface ScenarioAssetOptions {
   pattern?: ScenarioPattern
   /** Fills the area with the feature color instead of a muted fill and pattern. */
   solid?: boolean
+  /** Replaces cartography.feature, for maps that tell their features apart by hue. */
+  color?: string
   lineDash?: number[]
   legend?: SourceConfig['legend']
   filter?: LayerProps['filter']
@@ -204,6 +195,7 @@ function createScenarioAsset({
   geometry,
   pattern,
   solid = false,
+  color = map.scenarios.cartography.feature,
   lineDash,
   legend,
   filter,
@@ -226,9 +218,7 @@ function createScenarioAsset({
               source: id,
               ...filterSpec,
               paint: {
-                'fill-color': solid
-                  ? map.scenarios.cartography.feature
-                  : map.scenarios.cartography.mutedFeature,
+                'fill-color': solid ? color : map.scenarios.cartography.mutedFeature,
                 'fill-opacity': solid ? 0.95 : 0.42,
                 'fill-outline-color': map.scenarios.cartography.outline,
               },
@@ -255,7 +245,7 @@ function createScenarioAsset({
         source: id,
         ...filterSpec,
         paint: {
-          'line-color': map.scenarios.cartography.feature,
+          'line-color': color,
           'line-opacity': 0.95,
           'line-width': geometry === 'line' ? 6 : 3,
           ...(lineDash ? { 'line-dasharray': lineDash } : {}),
@@ -271,12 +261,15 @@ function createScenarioPoints({
   shape,
   coordinates,
   legend,
+  color = map.scenarios.cartography.feature,
 }: {
   id: string
   selectionKey: string
   shape: 'circle' | 'square'
   coordinates: Array<[number, number]>
   legend?: SourceConfig['legend']
+  /** A circle's fill in place of cartography.feature. */
+  color?: string
 }): SourceConfig {
   return {
     id,
@@ -300,7 +293,7 @@ function createScenarioPoints({
             source: id,
             paint: {
               'circle-radius': 7,
-              'circle-color': map.scenarios.cartography.feature,
+              'circle-color': color,
               'circle-stroke-color': map.markers.stroke,
               'circle-stroke-width': 2,
             },
@@ -326,16 +319,19 @@ const bolsterLegend = {
       label: 'Operable gates',
       selectionKey: 'operable-gates',
       kind: 'point' as const,
+      color: map.scenarios.bolsterAndFortify.gates,
     },
     {
       label: 'Reconstructed levees',
       selectionKey: 'reconstructed-levees',
       kind: 'band' as const,
+      color: map.scenarios.bolsterAndFortify.levees,
     },
     {
       label: 'Freshwater corridor',
       selectionKey: 'freshwater-corridor',
       kind: 'line' as const,
+      color: map.scenarios.bolsterAndFortify.corridor,
     },
   ],
 }
@@ -347,6 +343,7 @@ const bolsterSources = [
     selectionKey: 'reconstructed-levees',
     geometry: 'area',
     solid: true,
+    color: map.scenarios.bolsterAndFortify.levees,
     legend: bolsterLegend,
   }),
   createScenarioAsset({
@@ -354,6 +351,7 @@ const bolsterSources = [
     path: '/data/geospatial-assets/scenarios/bolster-and-fortify/freshwater-pathway.geojson',
     selectionKey: 'freshwater-corridor',
     geometry: 'line',
+    color: map.scenarios.bolsterAndFortify.corridor,
   }),
   {
     id: 'scenario-bolster-corridor-connector',
@@ -382,7 +380,7 @@ const bolsterSources = [
         type: 'line' as const,
         source: 'scenario-bolster-corridor-connector',
         paint: {
-          'line-color': map.scenarios.cartography.feature,
+          'line-color': map.scenarios.bolsterAndFortify.corridor,
           'line-opacity': 0.95,
           'line-width': 6,
         },
@@ -393,6 +391,7 @@ const bolsterSources = [
     id: 'scenario-bolster-operable-gates',
     selectionKey: 'operable-gates',
     shape: 'circle',
+    color: map.scenarios.bolsterAndFortify.gates,
     // Centers of the gate footprints in bolster-and-fortify/operable-gates.geojson.
     coordinates: [
       [-121.58494, 38.03057],
@@ -847,13 +846,11 @@ const callingOnReservesLegend = {
       label: 'Sacramento River',
       selectionKey: 'cor-rivers',
       kind: 'line' as const,
-      color: map.markers.comparison,
     },
     {
       label: 'Shasta Dam',
       selectionKey: 'cor-facilities',
       kind: 'point' as const,
-      color: map.markers.comparison,
     },
   ],
 }
@@ -874,7 +871,7 @@ const callingOnReservesSources: SourceConfig[] = [
         type: 'line',
         source: 'scenario-cor-sacramento-river',
         paint: {
-          'line-color': map.markers.comparison,
+          'line-color': map.scenarios.cartography.feature,
           'line-opacity': 0.95,
           'line-width': 5,
         },
@@ -896,7 +893,7 @@ const callingOnReservesSources: SourceConfig[] = [
         source: 'scenario-cor-shasta',
         paint: {
           'circle-radius': 7,
-          'circle-color': map.markers.comparison,
+          'circle-color': map.scenarios.cartography.feature,
           'circle-stroke-color': map.markers.stroke,
           'circle-stroke-width': 2,
         },
@@ -1035,32 +1032,67 @@ const tieredOutflowsRivers: SourceConfig[] = [
   },
 ]
 
-const tieredOutflowsAnnotations: MapAnnotations = {
-  labels: [
-    { text: 'Sacramento River', coordinates: [-121.62, 38.4], anchor: 'right', solid: true },
-    { text: 'San Joaquin River', coordinates: [-121.38, 37.8], anchor: 'right', solid: true },
-    { text: 'Ocean inflow', coordinates: [-122.6, 37.768], anchor: 'top-left' },
-  ],
-}
+// Every story map names its features in the same white chips (AreaLabels), in place of a key.
+const tieredOutflowsLabels: AreaLabel[] = [
+  { text: 'Sacramento River', coordinates: [-121.7, 38.4] },
+  { text: 'San Joaquin River', coordinates: [-121.46, 37.8] },
+  { text: 'Ocean inflow', coordinates: [-122.5, 37.62] },
+]
 
-const callingOnReservesAnnotations: MapAnnotations = {
-  labels: [
-    {
-      text: 'Sacramento River',
-      coordinates: [-121.86, 39.37],
-      anchor: 'left',
-      solid: true,
-      offset: [12, 0],
-    },
-    {
-      text: 'Shasta Dam',
-      coordinates: [-122.4192, 40.7186],
-      anchor: 'left',
-      solid: true,
-      offset: [12, 0],
-    },
-  ],
-}
+const bolsterLabels: AreaLabel[] = [
+  {
+    text: 'Operable gates',
+    selectionKey: 'operable-gates',
+    color: map.scenarios.bolsterAndFortify.gates,
+    coordinates: [-121.58435, 38.06291],
+    leader: 40,
+  },
+  {
+    // Midway down the rebuilt levee on Franks Tract's eastern edge
+    text: 'Reconstructed levees',
+    selectionKey: 'reconstructed-levees',
+    color: map.scenarios.bolsterAndFortify.levees,
+    coordinates: [-121.5834, 38.0475],
+    leader: 28,
+    side: 'right',
+  },
+  {
+    // On Old River where it bends past Woodward Island
+    text: 'Old River corridor',
+    selectionKey: 'freshwater-corridor',
+    color: map.scenarios.bolsterAndFortify.corridor,
+    coordinates: [-121.5573, 37.9306],
+    leader: 28,
+    side: 'right',
+  },
+]
+
+const tunnelLabels: AreaLabel[] = [
+  {
+    text: 'Northern Delta intakes',
+    selectionKey: 'tunnel-intakes',
+    coordinates: [-121.5303, 38.34823],
+    leader: 40,
+    side: 'below',
+  },
+  { text: 'Tunnel', selectionKey: 'tunnel-alignment', coordinates: [-121.38, 38.08] },
+  {
+    text: 'Bethany pumping',
+    selectionKey: 'tunnel-pumping',
+    coordinates: [-121.57695, 37.8045],
+    leader: 40,
+  },
+]
+
+const callingOnReservesLabels: AreaLabel[] = [
+  { text: 'Sacramento River', selectionKey: 'cor-rivers', coordinates: [-121.55, 39.37] },
+  {
+    text: 'Shasta Dam',
+    selectionKey: 'cor-facilities',
+    coordinates: [-122.4192, 40.7186],
+    leader: 40,
+  },
+]
 
 export const layersBySlug: Record<string, SourceConfig[]> = {
   'tiered-outflows': tieredOutflowsRivers,
@@ -1081,8 +1113,6 @@ export const layersBySlug: Record<string, SourceConfig[]> = {
   ],
 }
 
-const legendClearance = 170
-
 const defaultConfig: Config = {
   interactive: false,
   initialViewState: DELTA_START_VIEW,
@@ -1095,7 +1125,7 @@ export const configBySlug: Record<string, Config> = {
   'tiered-outflows': {
     ...defaultConfig,
     bounds: { delta: STORY_BOUNDS.bayDelta },
-    annotations: tieredOutflowsAnnotations,
+    areaLabels: tieredOutflowsLabels,
     // The hero style has no water of its own, so the salinity colors read as on the home page.
     mapStyleUrl: HERO_MAP_STYLE,
     // October 1, 2018: the first frame of the Water Year 2019 data.
@@ -1122,7 +1152,8 @@ export const configBySlug: Record<string, Config> = {
     interactive: true,
     showNavigationControl: true,
     bounds: { delta: STORY_BOUNDS.bolster },
-    legendClearance,
+    hideLegend: true,
+    areaLabels: bolsterLabels,
     selectionBounds: {
       'operable-gates': STORY_BOUNDS.bolsterSelection,
       'reconstructed-levees': STORY_BOUNDS.bolsterSelection,
@@ -1133,7 +1164,8 @@ export const configBySlug: Record<string, Config> = {
     interactive: true,
     showNavigationControl: true,
     bounds: { delta: STORY_BOUNDS.tunnel },
-    legendClearance,
+    hideLegend: true,
+    areaLabels: tunnelLabels,
   },
   'new-green-watershed': {
     interactive: true,
@@ -1157,8 +1189,8 @@ export const configBySlug: Record<string, Config> = {
     interactive: true,
     showNavigationControl: true,
     bounds: { delta: STORY_BOUNDS.callingOnReserves },
-    legendClearance,
-    annotations: callingOnReservesAnnotations,
+    hideLegend: true,
+    areaLabels: callingOnReservesLabels,
   },
 }
 

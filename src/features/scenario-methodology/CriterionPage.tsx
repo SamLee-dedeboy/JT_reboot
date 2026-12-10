@@ -44,7 +44,9 @@ export default function CriterionPage() {
     ? pageSections
     : stations
       ? pageSections.map((s) =>
-          s.id === 'regions' ? { ...s, label: 'Which stations does it cover?' } : s,
+          s.id === 'regions'
+            ? { ...s, label: 'Which stations does it cover?', barLabel: 'Stations' }
+            : s,
         )
       : pageSections.filter((s) => s.id !== 'regions')
 
@@ -76,7 +78,12 @@ export default function CriterionPage() {
             </Button>
           </Box>
         </PageHero>
-        <TeamTabs activeTeamId={team.id} hrefFor={methodologyPath} />
+        {/* The bar leaves out References so the sections fit on one line. */}
+        <TeamTabs
+          activeTeamId={team.id}
+          hrefFor={methodologyPath}
+          sections={sections.filter((s) => s.id !== 'references')}
+        />
 
         {/* Same frame and rail as the evaluation overview, so the two pages' text lines up. */}
         <Container
@@ -86,13 +93,16 @@ export default function CriterionPage() {
             px: 0,
             pb: jtSpacing.section.xl,
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: `${navigation.railColumn} minmax(0, 1fr)` },
-            gap: { xs: jtSpacing.gap.xl, lg: jtSpacing.section.md },
+            gridTemplateColumns: { xs: '1fr', xl: `${navigation.railColumn} minmax(0, 1fr)` },
+            gap: { xs: jtSpacing.gap.xl, xl: jtSpacing.section.md },
             alignItems: 'start',
           }}
         >
-          {/* Section rail: beside the content from lg up, above it on smaller screens */}
-          <NavRail variant="page" items={sections} ariaLabel={`${team.label} sections`} />
+          {/* Section rail: beside the content from xl up, above it below lg; between, the tabs carry the sections */}
+          {/* The cell stretches the row's height, so the sticky rail inside it pins. */}
+          <Box sx={{ display: { lg: 'none', xl: 'block' }, alignSelf: 'stretch' }}>
+            <NavRail variant="page" items={sections} ariaLabel={`${team.label} sections`} />
+          </Box>
 
           <CitationContext.Provider
             value={{ accent: color, references: criterionById[team.id].references }}
@@ -101,7 +111,7 @@ export default function CriterionPage() {
               spacing={jtSpacing.section.xl}
               sx={{
                 minWidth: 0,
-                gridColumn: { lg: 2 },
+                gridColumn: { xl: 2 },
                 p: { xs: jtSpacing.component.lg, md: jtSpacing.component.xl },
                 '& > *': { maxWidth: jtSpacing.layout.data.maxWidth },
                 // The what, why and regions overview runs together; dividers start after it

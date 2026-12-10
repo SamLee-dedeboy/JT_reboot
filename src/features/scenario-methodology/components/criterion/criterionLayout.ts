@@ -2,14 +2,15 @@
 import { jtSpacing } from '@/theme'
 import { type CriterionStory } from '@/content/criteria'
 
-/** Sections listed in the page rail; ids match the section elements below. */
-export const pageSections = [
-  { id: 'what', label: 'What is this criterion?' },
-  { id: 'why', label: 'Why does it matter?' },
-  { id: 'regions', label: 'Which regions does it cover?' },
-  { id: 'components', label: 'What are its components?' },
-  { id: 'construction', label: 'How was it constructed?' },
-  { id: 'references', label: 'References' },
+/** Sections listed in the page rail; ids match the section elements below. `barLabel` is the
+ * name in the lg section bar, where the full questions would not fit. */
+export const pageSections: { id: string; label: string; barLabel: string }[] = [
+  { id: 'what', label: 'What is this criterion?', barLabel: 'What it is' },
+  { id: 'why', label: 'Why does it matter?', barLabel: 'Why it matters' },
+  { id: 'regions', label: 'Which regions does it cover?', barLabel: 'Regions' },
+  { id: 'components', label: 'What are its components?', barLabel: 'Components' },
+  { id: 'construction', label: 'How was it constructed?', barLabel: 'Construction' },
+  { id: 'references', label: 'References', barLabel: 'References' },
 ]
 
 /** Clears the sticky navbar and team tabs when a section is scrolled to. */

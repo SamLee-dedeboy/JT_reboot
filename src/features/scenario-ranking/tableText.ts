@@ -1,7 +1,6 @@
-// The general words of the ranking table (By criterion, and the /pages/breakout
-// kiosk): scenario and place names, headings, buttons, the legend, and the words for
-// empty cells. A criterion's own words (takeaways, caveats, info cards, a scenario's
-// takeaway) live in its file in ../data/.
+// The general words of the By criterion ranking table: scenario and place names,
+// headings, buttons, the legend, and the words for empty cells. A criterion's own words
+// (takeaways, caveats, info cards, a scenario's takeaway) live in its file in ../data/.
 //
 //   SCENARIO_GROUPS   the headings over the two groups of scenario columns
 //   PLACE_TRAYS       which place tabs sit together after "All together"

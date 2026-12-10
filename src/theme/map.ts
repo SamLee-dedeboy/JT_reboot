@@ -47,6 +47,13 @@ export const map = {
       elevationMinus20: 'rgba(20,29,31,0.6)',
       elevationMinus25: 'rgba(20,29,31,0.75)',
     },
+    // Bolster and Fortify's three interventions, one hue each so the map and its chips match;
+    // a selected one still turns cartography.highlight.
+    bolsterAndFortify: {
+      gates: palette.accent.orange,
+      levees: palette.accent.yellow,
+      corridor: palette.accent.blue,
+    },
     // Each Delta habitat takes the elevation ramp's color for the land it restores.
     newGreenWatershedHabitats: {
       transitional: palette.elevation.upland,

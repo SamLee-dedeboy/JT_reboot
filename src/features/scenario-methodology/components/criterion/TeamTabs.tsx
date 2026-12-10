@@ -2,7 +2,7 @@ import { Box, Container, Stack, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
 import { jtSpacing, navigation } from '@/theme'
-import { TeamIcon } from '@/ui'
+import { SectionBar, TeamIcon, type NavRailItem } from '@/ui'
 import { criteria } from '@/content/criteria'
 import { teamStyle } from '@/ui/teamStyle'
 
@@ -11,10 +11,13 @@ export default function TeamTabs({
   activeTeamId,
   hrefFor,
   sticky = true,
+  sections,
 }: {
   activeTeamId: string
   hrefFor: (teamId: string) => string
   sticky?: boolean
+  /** The page's sections, for the bar under the tabs from lg to xl (as on the story pages). */
+  sections?: Pick<NavRailItem, 'id' | 'label' | 'barLabel'>[]
 }) {
   return (
     <Box
@@ -45,7 +48,7 @@ export default function TeamTabs({
         <Stack direction="row" spacing={jtSpacing.gap.xs} sx={{ flex: '0 0 auto' }}>
           {criteria.map((team) => {
             const active = team.id === activeTeamId
-            const { color, icon } = teamStyle[team.id]
+            const { color, icon, shortLabel } = teamStyle[team.id]
             return (
               <Box
                 key={team.id}
@@ -68,14 +71,26 @@ export default function TeamTabs({
                 }}
               >
                 <TeamIcon team={icon} size={18} />
-                <Typography component="span" variant="button" sx={{ whiteSpace: 'nowrap' }}>
-                  {team.label}
+                {/* Short names: the full ones run past the bar's width even at 1920px. */}
+                <Typography
+                  component="span"
+                  variant="button"
+                  title={team.label}
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  {shortLabel}
                 </Typography>
               </Box>
             )
           })}
         </Stack>
       </Container>
+      {/* From lg to xl, where a rail column would take the content's width */}
+      {sections && (
+        <Box sx={{ display: { xs: 'none', lg: 'block', xl: 'none' } }}>
+          <SectionBar sections={sections} />
+        </Box>
+      )}
     </Box>
   )
 }

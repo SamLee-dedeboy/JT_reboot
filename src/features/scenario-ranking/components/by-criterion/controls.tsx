@@ -19,7 +19,7 @@ import type { Theme } from '@mui/material/styles'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { jtSpacing, ranking } from '@/theme'
+import { jtSpacing, navigation, ranking } from '@/theme'
 import { TeamIcon } from '@/ui'
 import { TEAMS } from '../../model/teams'
 import type { TeamKey } from '../../model/teams'
@@ -30,25 +30,24 @@ import { pageX } from './styles'
 /** The team switcher: the evaluation pages' numbered bar, stuck to the top of the screen. */
 export function TableTabs({
   current,
-  pathname = '/pages/breakout',
   search = '',
-  stickyTop = 0,
 }: {
   current: TeamKey
-  pathname?: string
   /** More of the query to keep across tabs, such as `&set=outflow`. */
   search?: string
-  stickyTop?: number | { xs: number; md: number }
 }) {
   const mdUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'))
-  const href = (team: TeamKey) => ({ pathname, search: `?team=${team}${search}` })
+  const href = (team: TeamKey) => ({
+    pathname: '/scenarios/ranking/by-criterion',
+    search: `?team=${team}${search}`,
+  })
   return (
     <Box
       component="nav"
       aria-label="Criterion tables"
       sx={{
         position: 'sticky',
-        top: stickyTop,
+        top: navigation.barHeight,
         zIndex: 90,
         bgcolor: 'base.700',
         borderTop: 1,

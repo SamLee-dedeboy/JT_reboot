@@ -81,6 +81,12 @@ export const recreation: Criterion = {
         'Evaluates the monetary value of restored wetlands for fishing, hunting, and amenity and recreation.',
       measurement: 'Annual value of wetland recreation services.',
     },
+    {
+      name: 'Infrastructure impact',
+      definition:
+        'Evaluates how a scenario’s built changes, such as gates or a tunnel, would affect access to recreation.',
+      measurement: 'Qualitative change in recreation access from Business as Usual.',
+    },
   ],
   story: {
     source:
@@ -279,6 +285,33 @@ export const recreation: Criterion = {
           ],
           caveats: [
             'Water conditions are only part of the picture: bird viewing and hunting opportunities depend on habitat, management, migration, and regulations, as well as water conditions.',
+          ],
+        },
+        {
+          name: 'Infrastructure impact',
+          summary:
+            'How a scenario’s **built changes** would affect access to recreation and the Delta towns that depend on it.',
+          overviewSummary: 'How a scenario’s **built changes** would affect access to recreation.',
+          spec: [
+            {
+              label: 'Measures',
+              value: 'Direction and size of change in recreation access from baseline',
+            },
+            {
+              label: 'Unit',
+              value:
+                'Qualitative determination of change from baseline, given in steps (one to three arrows)',
+            },
+            { label: 'Where', value: 'The Delta as a whole' },
+          ],
+          method: [
+            'Review the infrastructure each scenario would build that could change recreation access (e.g., salinity gates, a tunnel).',
+            'Judge the direction and size of the change against Business as Usual.',
+            'Translate that judgement onto the −5 to +5 scale.',
+          ],
+          caveats: [
+            'Only Bolster & Fortify and A Tunnel build infrastructure that affects recreation. Salinity gates around Franks Tract would block boaters’ access to waterways during dry periods, and A Tunnel would affect recreation economies in Delta towns and make some areas inaccessible for extended periods.',
+            'Not assessed for the tiered outflow runs, which build no infrastructure.',
           ],
         },
       ],

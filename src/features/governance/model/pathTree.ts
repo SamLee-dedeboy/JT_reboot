@@ -3,10 +3,13 @@
 import type { GovernanceAction, GovernanceScenarioKey } from '../data/types'
 
 /** Branching order, top to bottom: the scenario with the fewest actions of its own first. */
-export const BRANCH_ORDER: GovernanceScenarioKey[] = ['tunnel', 'cor', 'bf', 'more', 'em', 'ngw']
+export const BRANCH_ORDER: GovernanceScenarioKey[] = ['tunnel', 'bf', 'cor', 'more', 'em', 'ngw']
 
-/** The score levels the team coded, low to high (0 is "not relevant"). */
-export const SCORE_LEVELS = [0.2, 0.25, 0.5, 0.75, 1] as const
+/** The score levels the team coded, low to high (0 is "unrelated"). */
+export const SCORE_LEVELS = [0.1, 0.5, 0.75, 1] as const
+
+/** The lowest score that counts toward the top actions: intermediate and core only. */
+const TOP_ACTION_FLOOR = 0.75
 
 /** Lane positions (0 = branches first) of the scenarios that consider the action. */
 export const membersOf = (action: GovernanceAction) =>
@@ -29,13 +32,21 @@ function quantile(values: number[], p: number) {
   return sorted[low] + (h - low) * ((sorted[low + 1] ?? sorted[low]) - sorted[low])
 }
 
+/** The six scenarios' scores summed, counting only intermediate and core scores. */
+const strongTotalOf = (action: GovernanceAction) =>
+  BRANCH_ORDER.reduce(
+    (sum, key) => sum + (action.scores[key] >= TOP_ACTION_FLOOR ? action.scores[key] : 0),
+    0,
+  )
+
 /**
- * The team's overall top actions: the top quarter of all 129 actions by their score
- * summed over the six scenarios (data_wrangling.R, `overall_top_actions`).
+ * The team's key Just Transitions actions: the top fifth of all 129 actions by their
+ * intermediate and core scores summed over the six scenarios (index.qmd,
+ * `top_actions(minimize_ssba_scores(..., 0.75))`).
  */
 export function topActionIds(actions: GovernanceAction[]) {
-  const cutoff = quantile(actions.map(totalOf), 0.75)
-  return new Set(actions.filter((action) => totalOf(action) >= cutoff).map((a) => a.id))
+  const cutoff = quantile(actions.map(strongTotalOf), 0.8)
+  return new Set(actions.filter((action) => strongTotalOf(action) >= cutoff).map((a) => a.id))
 }
 
 export interface TreeRow {

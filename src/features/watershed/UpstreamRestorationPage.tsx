@@ -62,13 +62,14 @@ import type { Landscape } from './types'
 import WatershedMap from './WatershedMap'
 import WatershedMapDialog from './WatershedMapDialog'
 
-/** Sections listed in the page rail; ids match the section elements below. */
+/** Sections listed in the page rail; ids match the section elements below. `barLabel` is the
+ * name in the section bar (md to xl), where the questions would not fit. */
 const pageSections = [
-  { id: 'involve', label: 'What’s involved?' },
-  { id: 'scenarios', label: 'Which sub-scenarios?' },
-  { id: 'changes', label: 'What changes?' },
-  { id: 'estimated', label: 'How estimated?' },
-  { id: 'uncertain', label: 'What’s uncertain?' },
+  { id: 'involve', label: 'What’s involved?', barLabel: 'Involved' },
+  { id: 'scenarios', label: 'Which sub-scenarios?', barLabel: 'Sub-scenarios' },
+  { id: 'changes', label: 'What changes?', barLabel: 'Changes' },
+  { id: 'estimated', label: 'How estimated?', barLabel: 'Estimates' },
+  { id: 'uncertain', label: 'What’s uncertain?', barLabel: 'Uncertainty' },
   { id: 'sources', label: 'Sources' },
 ]
 

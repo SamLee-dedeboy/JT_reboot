@@ -1,6 +1,5 @@
 // Criterion copy can mark key words with **double asterisks**; they render bold in
-// the criterion's color. It can also link text as [label](url). Edited in
-// editorial/criteria-copy.json like any other text.
+// the criterion's color. It can also link text as [label](url).
 import { Box } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import type { ReactNode } from 'react'

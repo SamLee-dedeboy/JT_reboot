@@ -29,6 +29,25 @@ export interface ResourceReportCardProps {
 
 /** A download gets ↓; a view gets ↗ (another site, new tab) or → (this site), none without a link. */
 function ActionLink({ action }: { action: ResourceReportAction }) {
+  // No file or page yet: the action shows, greyed, but goes nowhere
+  if (!action.href) {
+    return (
+      <Box
+        component="span"
+        aria-disabled="true"
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          minHeight: 44,
+          typography: 'button',
+          color: 'text.disabled',
+          cursor: 'default',
+        }}
+      >
+        {action.label}
+      </Box>
+    )
+  }
   const arrow = action.kind === 'download' ? 'arrow-down' : linkArrowName(action.href)
   const nudge = {
     'arrow-down': 'translateY(2px)',
@@ -38,7 +57,7 @@ function ActionLink({ action }: { action: ResourceReportAction }) {
   return (
     <Box
       component="a"
-      href={action.href ?? '#'}
+      href={action.href}
       {...(action.kind === 'view' && newTabProps(action.href))}
       sx={{
         display: 'inline-flex',

@@ -12,12 +12,15 @@ export default function SectionBanner({
   image,
   alt,
   headingLevel,
+  chip,
   children,
 }: {
   image: string
   alt: string
   /** The heading's level in the page outline; every banner heading looks the same. */
   headingLevel: 'h3' | 'h4'
+  /** A short figure set above the heading, such as the size of an outflow change. */
+  chip?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -66,9 +69,7 @@ export default function SectionBanner({
           }
         }}
       />
-      <Typography
-        variant="h3"
-        component={headingLevel}
+      <Box
         sx={{
           position: 'relative',
           flex: 1,
@@ -77,11 +78,13 @@ export default function SectionBanner({
           px: { xs: jtSpacing.component.md, sm: jtSpacing.component.lg },
           pt: jtSpacing.section.md,
           pb: jtSpacing.component.xl,
-          color: 'common.white',
         }}
       >
-        {children}
-      </Typography>
+        {chip && <Box sx={{ mb: jtSpacing.component.sm }}>{chip}</Box>}
+        <Typography variant="h3" component={headingLevel} sx={{ color: 'common.white' }}>
+          {children}
+        </Typography>
+      </Box>
     </Box>
   )
 }

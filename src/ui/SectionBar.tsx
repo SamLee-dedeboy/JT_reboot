@@ -1,6 +1,7 @@
 // A page's sections as one row of links, for widths where a section rail column would take
 // the content's width: "On this page", then each section in the tabs' own type, the section
-// in view in green and underlined. Sections aren't numbered; numbers belong to the scenarios.
+// in view in green and underlined. A section's `barLabel`, if it has one, stands in for its
+// label here so the row fits on one line. Sections aren't numbered; numbers belong to the scenarios.
 // A scenario story sets it under its scenario tabs; on its own (`sticky`) it pins under the
 // navbar. The page decides at which widths it shows.
 import { Box, ButtonBase, Container, Typography } from '@mui/material'
@@ -22,7 +23,7 @@ export default function SectionBar({
   sticky = false,
   ariaLabel = 'On this page',
 }: {
-  sections: Pick<NavRailItem, 'id' | 'label'>[]
+  sections: Pick<NavRailItem, 'id' | 'label' | 'barLabel'>[]
   /** Pin under the navbar with its own background, rather than sit inside another bar. */
   sticky?: boolean
   ariaLabel?: string
@@ -79,6 +80,7 @@ export default function SectionBar({
               <li key={section.id}>
                 <ButtonBase
                   onClick={() => scrollToSection(section.id)}
+                  aria-label={section.label}
                   aria-current={active ? 'true' : undefined}
                   sx={{
                     minHeight: 44,
@@ -93,7 +95,7 @@ export default function SectionBar({
                     '&:focus-visible': focusRing,
                   }}
                 >
-                  {section.label}
+                  {section.barLabel ?? section.label}
                 </ButtonBase>
               </li>
             )

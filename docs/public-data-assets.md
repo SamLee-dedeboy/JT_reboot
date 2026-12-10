@@ -15,8 +15,6 @@ Keep it synchronized when an asset is added, moved, tiled, or retired.
   `scripts/scenario-explorer/build_boundary_flows.py`).
 - `watershed/`: public upstream-restoration metrics and change summaries.
 - `co-design/`: public co-design dashboard snapshots.
-- `internal/`: data used only by routes under `src/internal/`. This is intentionally
-  isolated so those routes and assets can be retired later.
 
 Do not put new runtime data directly at the root of `public/data/`.
 

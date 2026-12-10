@@ -12,7 +12,7 @@ export default function HowComparedSection() {
       component="section"
       id="how-compared"
       aria-labelledby="how-compared-title"
-      sx={[{ ...sectionSx, gridRow: { lg: 3 } }, (theme) => fullBleedBand(theme.palette.base[800])]}
+      sx={[{ ...sectionSx, gridRow: { xl: 2 } }, (theme) => fullBleedBand(theme.palette.base[800])]}
     >
       <Typography id="how-compared-title" variant="h2">
         How are scenarios compared?

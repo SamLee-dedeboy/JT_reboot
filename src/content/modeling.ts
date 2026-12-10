@@ -3,12 +3,12 @@
 // layout.
 import { scenarioName, scenarioSlug } from './names'
 
-/** The rail on the method page (/scenarios/modeling/method). */
+/** The rail on the method page (/scenarios/modeling/method); `barLabel` is the name in the lg section bar. */
 export const methodNavigation = [
-  { id: 'approaches', label: 'Two ways to model a future' },
-  { id: 'scenarios', label: 'How each scenario is modeled' },
+  { id: 'approaches', label: 'Two ways to model a future', barLabel: 'Two approaches' },
+  { id: 'scenarios', label: 'How each scenario is modeled', barLabel: 'Each scenario' },
   { id: 'shared-baseline', label: 'Three baselines' },
-  { id: 'models', label: 'The models behind the runs' },
+  { id: 'models', label: 'The models behind the runs', barLabel: 'The models' },
   { id: 'see-results', label: 'Saltier and fresher' },
 ] as const
 

@@ -18,8 +18,7 @@ const git = (command) =>
     .map((line) => line.trimEnd())
     .filter(Boolean)
 
-const inScope = (file) =>
-  file.startsWith('src/') && !file.startsWith('src/internal/') && fs.existsSync(file)
+const inScope = (file) => file.startsWith('src/') && fs.existsSync(file)
 
 /** Per changed file, the line numbers to audit: every line of a new file, else the added ones. */
 function changedLines() {

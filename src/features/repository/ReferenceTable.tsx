@@ -30,13 +30,15 @@ export default function ReferenceTable({ references }: { references: Reference[]
 
       {references.map((reference, index) => {
         const arrow = linkArrowName(reference.href)
+        // A reference with no link yet is a plain row, not a link to nowhere
+        const linked = reference.href != null
         return (
           <ScrollReveal key={reference.title} delay={index * 0.05}>
             <Box
               role="row"
-              component="a"
-              href={reference.href ?? '#'}
-              {...newTabProps(reference.href)}
+              {...(linked
+                ? { component: 'a', href: reference.href, ...newTabProps(reference.href) }
+                : { component: 'div' })}
               sx={{
                 display: 'grid',
                 gridTemplateColumns: { xs: 'minmax(0, 1fr) 2rem', md: COLUMNS.md },
@@ -48,17 +50,19 @@ export default function ReferenceTable({ references }: { references: Reference[]
                 color: 'inherit',
                 textDecoration: 'none',
                 transition: 'background-color 180ms ease',
-                '&:hover': {
-                  bgcolor: 'translucent.100',
-                  '& .reference-title': { color: 'primary.main' },
-                  '& .reference-arrow': {
-                    // The nudge follows the arrow: up-right for ↗, right for →.
-                    transform:
-                      arrow === 'arrow-up-right' ? 'translate(3px, -3px)' : 'translateX(3px)',
-                    opacity: 1,
+                ...(linked && {
+                  '&:hover': {
+                    bgcolor: 'translucent.100',
+                    '& .reference-title': { color: 'primary.main' },
+                    '& .reference-arrow': {
+                      // The nudge follows the arrow: up-right for ↗, right for →.
+                      transform:
+                        arrow === 'arrow-up-right' ? 'translate(3px, -3px)' : 'translateX(3px)',
+                      opacity: 1,
+                    },
                   },
-                },
-                '&:focus-visible': focusRing,
+                  '&:focus-visible': focusRing,
+                }),
                 '@media (prefers-reduced-motion: reduce)': {
                   '&, & .reference-title, & .reference-arrow': { transition: 'none' },
                 },

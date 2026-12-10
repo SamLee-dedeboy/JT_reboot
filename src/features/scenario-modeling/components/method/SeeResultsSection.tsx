@@ -14,8 +14,8 @@ export default function SeeResultsSection() {
       aria-labelledby="see-results-title"
       sx={[
         {
-          gridColumn: { lg: 2 },
-          gridRow: { lg: 2 },
+          gridColumn: { xl: 2 },
+          gridRow: { xl: 2 },
           minWidth: 0,
           scrollMarginTop: 110,
           py: { xs: jtSpacing.section.sm, md: jtSpacing.section.md },

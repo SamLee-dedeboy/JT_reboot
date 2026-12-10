@@ -102,6 +102,18 @@ const requiredComparisonBaseline = (mode: DashboardMode, scenarioKey: string) =>
 }
 const scenarioAbbreviation = (label: string) => scenarioCodeForLabel(label)
 
+// Deep links (?mode=…&scenario=…) from the salinity page open the explorer on that comparison.
+const LINKABLE_MODES: Record<string, { mode: DashboardMode; base: string; scenario: string }> = {
+  'rma-scenarios': { mode: 'rma-scenarios', base: 'baseline', scenario: 'bolster' },
+  'tiered-outflows': { mode: 'tiered-outflows', base: 'run15', scenario: 'run16' },
+}
+const readExplorerLink = (search: string) => {
+  const params = new URLSearchParams(search)
+  const linked =
+    LINKABLE_MODES[params.get('mode') ?? 'rma-scenarios'] ?? LINKABLE_MODES['rma-scenarios']
+  return { ...linked, linkedScenario: params.get('scenario') }
+}
+
 function ResponsiveScenarioLabel({
   fullName = false,
   label,
@@ -312,7 +324,8 @@ export default function ScenarioExplorerPage({
   )
 
   useEffect(() => {
-    const initialMode: DashboardMode = 'rma-scenarios'
+    const link = readExplorerLink(window.location.search)
+    const initialMode = link.mode
     const initialConfig = DATASET_CONFIG[initialMode]
     Promise.all([
       fetch(assetUrl(initialConfig.url)).then(
@@ -322,6 +335,16 @@ export default function ScenarioExplorerPage({
         (response) => response.json() as Promise<D1641Dataset>,
       ),
     ]).then(([initialData, compliance]) => {
+      // A linked scenario that this dataset doesn't have, or that would be compared with
+      // itself, falls back to the mode's default comparison.
+      const known = initialData.scenarios.some((item) => item.key === link.linkedScenario)
+      const linked = known ? link.linkedScenario! : link.scenario
+      const base = requiredComparisonBaseline(initialMode, linked) ?? link.base
+      const selected = linked === base ? link.scenario : linked
+      setDashboardMode(initialMode)
+      setBaseScenario(base)
+      setScenario(selected)
+      setActiveKeys([selected])
       setDatasets({ [initialConfig.key]: initialData })
       setD1641Data(compliance)
       setDateIndex(0)

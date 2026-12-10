@@ -1,20 +1,8 @@
-// A breakout table: one subteam hosts, the public asks, the screen answers.
-//
-// This is 4C's data model behind a different shell. The host starts on their own
-// criterion with every scenario showing, and has four moves: pick scenarios, pick
-// a place, pick a period, open a metric into its parts; and two ways to look,
-// table or map. Everything is set large for a projector, and every number
-// on screen is one the subteam published: a value we inferred shows as a
-// placeholder, never as a number. Pinned views and their notes stay on the
-// laptop, offline, and export as a Markdown file for the report-out. Teams with
-// sea-level-rise runs can switch the whole table to them; differences are then
-// read against that run's own Business as Usual.
-//
-// The shell speaks the scenarios pages' design: the numbered sticky tab bar and
-// bordered translucent panels, with no site navbar so the table owns the screen.
-// The table itself keeps the 4C cell design. Scenarios always sit in one fixed
-// order and fade when switched off; ranking scores (−5…+5) are set apart from the
-// details beneath them.
+// The By criterion table on the ranking page: one team's table, every scenario in one fixed
+// order, ranking scores (−5…+5) set apart from the details beneath them. Every number on
+// screen is one the team published: a value we inferred shows as a placeholder, never as a
+// number. Teams with sea-level-rise runs can switch the whole table to them; differences are
+// then read against that run's own Business as Usual.
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
@@ -38,7 +26,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { methodologyPath } from '@/content/routes'
 import { focusRing } from '@/ui/focusRing'
 import { borderedPanelSx } from '@/ui/surfaceStyles'
-import { jtSpacing, navigation, ranking } from '@/theme'
+import { jtSpacing, ranking } from '@/theme'
 import { TEAMS } from '../../model/teams'
 import type { TeamKey } from '../../model/teams'
 import type { MapScale } from '../regions/RegionValues'
@@ -79,23 +67,23 @@ const CRITERION_IDS: Partial<Record<TeamKey, string>> = {
 const SHOW_PINS = false
 
 /** The By criterion table: one team's table, the team in `?team=` and the scenario set in `?set=`. */
-export default function CriterionTable({ embedded = false }: { embedded?: boolean }) {
+export default function CriterionTable() {
   const [params] = useSearchParams()
   const param = params.get('team')
   const team = TEAM_KEYS.includes(param as TeamKey) ? (param as TeamKey) : TEAM_KEYS[0]
   const set: ScenarioSetId = params.get('set') === 'outflow' ? 'outflow' : 'adaptation'
   return (
     <Box
-      component={embedded ? 'section' : 'main'}
-      aria-label={embedded ? 'Performance by criterion' : undefined}
-      sx={{ minHeight: embedded ? 0 : '100dvh', bgcolor: 'base.800', color: 'common.white' }}
+      component="section"
+      aria-label="Performance by criterion"
+      sx={{ bgcolor: 'base.800', color: 'common.white' }}
     >
-      <Table team={team} set={set} key={`${team}-${set}`} embedded={embedded} />
+      <Table team={team} set={set} key={`${team}-${set}`} />
     </Box>
   )
 }
 
-function Table({ team, set, embedded }: { team: TeamKey; set: ScenarioSetId; embedded: boolean }) {
+function Table({ team, set }: { team: TeamKey; set: ScenarioSetId }) {
   const state = useCriterionTable(team, set)
   const name = TEAMS.find((entry) => entry.key === team)?.name ?? ''
   const [inspect, setInspect] = useState<Inspect | null>(null)
@@ -104,12 +92,12 @@ function Table({ team, set, embedded }: { team: TeamKey; set: ScenarioSetId; emb
   // The map's colour ends, heard from the map so the one legend can give them.
   const [mapScale, setMapScale] = useState<MapScale | null>(null)
   const view: View = state.view === 'map' && !canMap ? 'table' : state.view
-  // Below md the site's table and maps show one scenario at a time, chosen by a picker; six
-  // columns do not fit a phone. The kiosk always has the room for all of them.
+  // Below md the table and maps show one scenario at a time, chosen by a picker; six
+  // columns do not fit a phone.
   const smUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('sm'))
   const mdUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'))
   const [picked, setPicked] = useState<ScenarioKey | null>(null)
-  const oneScenario = embedded && !mdUp
+  const oneScenario = !mdUp
   const single = oneScenario
     ? picked && state.columns.includes(picked)
       ? picked
@@ -118,40 +106,29 @@ function Table({ team, set, embedded }: { team: TeamKey; set: ScenarioSetId; emb
   const picker = single && { state, scenario: single, onChange: setPicked }
 
   return (
-    // From md up the screen is exactly one viewport tall: tabs, sentence, then the
-    // work area. The rail scrolls inside itself; the result is sized to fit.
     <Box
       sx={{
         display: 'grid',
         // One shrinkable column: the tab row scrolls sideways instead of widening the page.
         gridTemplateColumns: 'minmax(0, 1fr)',
         gridTemplateRows: 'auto auto minmax(0, 1fr)',
-        // The kiosk is exactly one screen; on the site the table runs as long as it is.
-        height: { md: embedded ? 'auto' : '100dvh' },
-        minHeight: embedded ? 0 : '100dvh',
-        overflow: { md: embedded ? 'visible' : 'hidden' },
         // Today's run on base.800; the sea-level-rise runs ease into base.900.
         bgcolor: state.climate === 'slr' ? 'base.900' : 'base.800',
         transition: 'background-color 600ms ease',
       }}
     >
-      <TableTabs
-        current={team}
-        pathname={embedded ? '/scenarios/ranking/by-criterion' : '/pages/breakout'}
-        search={set === 'outflow' ? '&set=outflow' : ''}
-        stickyTop={embedded ? navigation.barHeight : 0}
-      />
+      <TableTabs current={team} search={set === 'outflow' ? '&set=outflow' : ''} />
 
-      {/* What is on screen, in one glance from the back row, and the host's opening words. */}
+      {/* The team's takeaway and caveats, then what the table shows. */}
       <Stack
-        spacing={embedded ? jtSpacing.component.xl : jtSpacing.gap.sm}
+        spacing={jtSpacing.component.xl}
         sx={(theme) => ({ px: pageX, pt: theme.jtSpacing.component.sm })}
       >
         {/* The tab bar names the table on screen; this names it for screen readers. */}
         <Typography
           variant="h1"
-          // Embedded, the page's hero holds the h1.
-          component={embedded ? 'h2' : 'h1'}
+          // The page's hero holds the h1.
+          component="h2"
           sx={{
             position: 'absolute',
             width: '1px',
@@ -161,54 +138,44 @@ function Table({ team, set, embedded }: { team: TeamKey; set: ScenarioSetId; emb
             whiteSpace: 'nowrap',
           }}
         >
-          {name} breakout table
+          {name} table
         </Typography>
-        {/* The kiosk's table has to fit one screen, so the caveats stay on the site. */}
-        {embedded ? (
-          <>
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'flex-start',
-                columnGap: jtSpacing.section.md,
-                rowGap: jtSpacing.component.xl,
-              }}
-            >
-              <Stack spacing={jtSpacing.gap.lg} sx={{ flex: '2 1 560px', minWidth: 0 }}>
-                <Typography variant="h3" component="h2">
-                  {UI.takeaway}
-                </Typography>
-                <HostIntro team={team} />
-                {/* A draft criterion has no evaluation page to point to yet. */}
-                {CRITERION_IDS[team] && (
-                  <Button
-                    component={Link}
-                    to={methodologyPath(CRITERION_IDS[team])}
-                    variant="outlined"
-                    sx={{ alignSelf: 'flex-start', borderColor: 'primary.main' }}
-                  >
-                    {UI.learnMoreCriterion}
-                  </Button>
-                )}
-              </Stack>
-              <Caveats team={team} collapsible={!mdUp} />
-            </Box>
-            <TableHeading />
-          </>
-        ) : (
-          <>
-            <HostIntro team={team} compact />
-            <Sentence state={state} />
-          </>
-        )}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+            columnGap: jtSpacing.section.md,
+            rowGap: jtSpacing.component.xl,
+          }}
+        >
+          <Stack spacing={jtSpacing.gap.lg} sx={{ flex: '2 1 560px', minWidth: 0 }}>
+            <Typography variant="h3" component="h2">
+              {UI.takeaway}
+            </Typography>
+            <HostIntro team={team} />
+            {/* A draft criterion has no evaluation page to point to yet. */}
+            {CRITERION_IDS[team] && (
+              <Button
+                component={Link}
+                to={methodologyPath(CRITERION_IDS[team])}
+                variant="outlined"
+                sx={{ alignSelf: 'flex-start', borderColor: 'primary.main' }}
+              >
+                {UI.learnMoreCriterion}
+              </Button>
+            )}
+          </Stack>
+          <Caveats team={team} collapsible={!mdUp} />
+        </Box>
+        <TableHeading />
       </Stack>
 
       {/* Controls on the left, the answer on the right. */}
       <Box
         sx={(theme) => ({
           display: 'grid',
-          gridTemplateColumns: embedded ? 'minmax(0, 1fr)' : { xs: '1fr', ...ranking.breakoutRail },
+          gridTemplateColumns: 'minmax(0, 1fr)',
           gap: theme.jtSpacing.gap.lg,
           alignItems: { xs: 'start', md: 'stretch' },
           minHeight: 0,
@@ -217,18 +184,14 @@ function Table({ team, set, embedded }: { team: TeamKey; set: ScenarioSetId; emb
         })}
       >
         {oneScenario && <BiggerScreenNote phone={!smUp} />}
-        <Rail state={state} row={embedded} oneScenario={oneScenario} />
+        <Rail state={state} row oneScenario={oneScenario} />
         {picker && (smUp ? <ScenarioList {...picker} /> : <ScenarioStepper {...picker} />)}
         <Box
           sx={{
             // One scenario's column is a card of its own, its score at the head.
-            ...(embedded && !single ? {} : borderedPanelSx),
+            ...(single ? borderedPanelSx : {}),
             // Tighter on a laptop, where the table needs the width.
-            p: single
-              ? { xs: jtSpacing.component.sm, sm: jtSpacing.component.md }
-              : embedded
-                ? 0
-                : { md: 1.5, xl: 2.5 },
+            p: single ? { xs: jtSpacing.component.sm, sm: jtSpacing.component.md } : 0,
             minWidth: 0,
             minHeight: 0,
             display: 'grid',
@@ -239,45 +202,29 @@ function Table({ team, set, embedded }: { team: TeamKey; set: ScenarioSetId; emb
             gap: jtSpacing.gap.md,
           }}
         >
-          {embedded ? (
-            // On the site: what the table shows beside the view switch, then the legend.
-            <Stack spacing={jtSpacing.gap.sm}>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: jtSpacing.gap.md,
-                }}
-              >
-                {/* One scenario at a time: the picker says which, not the sentence. */}
-                {!single && <Sentence state={state} compact />}
-                {canMap && <ViewSwitch state={state} view={view} />}
-              </Box>
-              <LegendBar state={state} view={view} mapScale={mapScale} />
-            </Stack>
-          ) : (
+          {/* What the table shows beside the view switch, then the legend. */}
+          <Stack spacing={jtSpacing.gap.sm}>
             <Box
               sx={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
                 gap: jtSpacing.gap.md,
-                flexWrap: { xs: 'wrap', md: 'nowrap' },
               }}
             >
-              {/* The view switch leads the row, where there is a map to switch to; the
-                  legend for that view follows it. */}
+              {/* One scenario at a time: the picker says which, not the sentence. */}
+              {!single && <Sentence state={state} compact />}
               {canMap && <ViewSwitch state={state} view={view} />}
-              <LegendBar state={state} view={view} mapScale={mapScale} />
             </Box>
-          )}
+            <LegendBar state={state} view={view} mapScale={mapScale} />
+          </Stack>
           <Box
             role="region"
             aria-label={`Result as a ${view}`}
             sx={{
               minHeight: single ? 0 : { xs: 480, md: 0 },
-              overflow: embedded ? 'visible' : 'hidden',
+              overflow: 'visible',
             }}
           >
             {view === 'map' ? (
@@ -289,7 +236,7 @@ function Table({ team, set, embedded }: { team: TeamKey; set: ScenarioSetId; emb
                 single={single}
               />
             ) : (
-              <Matrix state={state} onInspect={setInspect} fit={!embedded} single={single} />
+              <Matrix state={state} onInspect={setInspect} fit={false} single={single} />
             )}
           </Box>
         </Box>
@@ -549,7 +496,7 @@ function CaveatText({ text, color }: { text: string; color?: string }) {
  * The team's takeaway as points set apart, or a placeholder until they write it.
  * Compact on the kiosk, where every line it takes comes out of the table.
  */
-function HostIntro({ team, compact = false }: { team: TeamKey; compact?: boolean }) {
+function HostIntro({ team }: { team: TeamKey }) {
   const points = teamText(team).takeaways ?? []
   if (points.length === 0)
     return (
@@ -566,18 +513,14 @@ function HostIntro({ team, compact = false }: { team: TeamKey; compact?: boolean
       </Typography>
     )
   return (
-    <Stack
-      component="ul"
-      spacing={compact ? jtSpacing.gap.xs : jtSpacing.gap.md}
-      sx={{ listStyle: 'none', m: 0, p: 0 }}
-    >
+    <Stack component="ul" spacing={jtSpacing.gap.md} sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {points.map((point) => (
         <Box
           key={point}
           component="li"
-          sx={compact ? {} : { borderTop: 1, borderColor: 'border.default', pt: jtSpacing.gap.sm }}
+          sx={{ borderTop: 1, borderColor: 'border.default', pt: jtSpacing.gap.sm }}
         >
-          <Prose text={point} team={team} variant={compact ? 'body2' : 'body1'} />
+          <Prose text={point} team={team} variant="body1" />
         </Box>
       ))}
     </Stack>

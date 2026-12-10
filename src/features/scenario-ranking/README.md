@@ -2,12 +2,7 @@
 
 The views behind **Scenario ranking** (`/scenarios/ranking`, `RankingPage.tsx`): **By scenario**
 (`components/by-scenario/`) and **By criterion** (`/scenarios/ranking/by-criterion`, under
-`components/by-criterion/`). The By criterion table also runs as an offline kiosk at `/pages/breakout`
-(`BreakoutPage.tsx`).
-Both are the same components; `embedded` (the site) lays the controls out as a row above the table
-and lets the page scroll, while the kiosk fits one screen with the controls in a column.
-
-This folder is standalone: nothing in it imports from `src/internal/`.
+`components/by-criterion/`).
 
 ## Changing numbers and team text: `data/`
 
