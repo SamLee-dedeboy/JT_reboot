@@ -53,9 +53,9 @@ export const combination_controller = {
     participantState.participant_combinations = local_participant_combinations
     participantState.mentioned_participants = Object.keys(local_participant_combinations)
   },
-  // Colors from theme.coDesign.flow.combinationPalette. Every combination gets a
-  // hue, largest group first, so a group keeps its color however the flow is
-  // filtered. There are more combinations than hues, so the hues repeat.
+  // Colors from theme.coDesign.flow.combinationPalette. Only the combinations on
+  // screen take a hue, largest group first, so no two drawn together share one
+  // while they fit in the palette. A group's hue can change as the selection does.
   setParticipantColor(
     combinations: string[],
     participant_combinations: { [key: string]: string },
@@ -69,7 +69,9 @@ export const combination_controller = {
       },
       {} as { [key: string]: string[] },
     )
+    const shown = new Set(combinations)
     const ranked = Object.entries(combination_to_participants)
+      .filter(([combination]) => shown.has(combination))
       .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
       .map(([combination]) => combination)
     const local_combination_colors: { [key: string]: string } = {}

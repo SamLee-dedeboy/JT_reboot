@@ -18,7 +18,7 @@ export const PATH_SECTION = {
   eyebrow: 'Shared actions',
   title: 'Where each scenario branches off',
   topNote: (count: number) =>
-    `Top actions are the governance team’s overall top actions: the ${count} actions whose scores, summed over all six scenarios, are in the top quarter of the plan’s 129 actions.`,
+    `Top actions are the governance team’s key Just Transitions actions: the ${count} actions whose core and intermediate scores, summed over all six scenarios, are in the top fifth of the plan’s 129 actions.`,
   pinLabel: 'Highlight a scenario',
   pinAll: 'All',
   /** The card beside an action. */
@@ -54,14 +54,17 @@ export const PATH_SECTION = {
   },
 } as const
 
-/** What each alignment score means, in the governance team's coding. */
+/**
+ * Each alignment score's level, as the governance team names it: core (implemented in the
+ * scenario), intermediate (partly implemented), peripheral (loosely associated or
+ * supportive), broadly beneficial (incidentally supports salinity management), unrelated.
+ */
 export const SCORE_MEANING: Record<number, string> = {
-  0: 'Not relevant',
-  0.2: 'Broadly helpful, no direct tie-in',
-  0.25: 'Supportive with changes',
-  0.5: 'Likely precondition',
-  0.75: 'Partly performed',
-  1: 'Directly performed',
+  0: 'Unrelated',
+  0.1: 'Broadly beneficial',
+  0.5: 'Peripheral',
+  0.75: 'Intermediate',
+  1: 'Core',
 }
 
 /**

@@ -143,7 +143,7 @@ export const NEXT_STEPS = [
   {
     number: '02',
     title: 'Scenario Evaluation',
-    body: 'Six criteria (water quality and regulation, ecology, environmental justice, eco-cultural restoration, recreation, and the economy) evaluate every scenario. See what each one measures, then choose a scenario to read its takeaways on one map.',
+    body: 'Six criteria (water quality and regulation, ecology, environmental justice, eco-cultural restoration, recreation, and the economy) evaluate every scenario. See what each one measures, then compare the results across scenarios.',
     label: 'Explore evaluation',
     href: '/scenarios/evaluation',
   },

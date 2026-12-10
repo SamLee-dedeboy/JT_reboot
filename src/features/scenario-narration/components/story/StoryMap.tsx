@@ -1,7 +1,6 @@
 import { Box } from '@mui/material'
 import { NavigationControl } from 'react-map-gl/mapbox'
 import BaseMap from '@/map/BaseMap'
-import Annotations from '@/map/scenarios/Annotations'
 import AreaLabels from '@/map/scenarios/AreaLabels'
 import Camera from '@/map/scenarios/Camera'
 import Layers from '@/map/scenarios/Layers'
@@ -91,9 +90,7 @@ export default function StoryMap({
           touchZoomRotate={mapConfig.interactive}
           maxBounds={mapConfig.maxBounds}
         >
-          {cameraBounds && (
-            <Camera bounds={cameraBounds} topClearance={mapConfig.legendClearance} />
-          )}
+          {cameraBounds && <Camera bounds={cameraBounds} />}
           {mapConfig.salinitySnapshotFrame != null && (
             <SalinitySnapshot frame={mapConfig.salinitySnapshotFrame} />
           )}
@@ -103,7 +100,6 @@ export default function StoryMap({
             selectedHabitatType={selectedHabitatType}
             visibilityScope={mapState.scope}
           />
-          {mapConfig.annotations && <Annotations {...mapConfig.annotations} />}
           {mapConfig.areaLabels && (
             <AreaLabels
               labels={mapConfig.areaLabels}

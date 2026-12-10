@@ -63,7 +63,6 @@ These still use raw pixel queries and should move to `theme.breakpoints.down('xl
 - `src/theme/typography.ts`: the `button` variant's `1919.95px` and `1399.95px` steps
 - `src/features/scenario-explorer/explorerType.ts`: the same two steps
 - `src/features/scenario-explorer/components/DeltaMap.tsx`: six `1919.95px` queries
-- `src/internal/BaselineExploration.tsx`: one `980px` query (internal page)
 
 The `1399.95px` steps predate `xl` moving from 1400 to 1536, so they no longer line up with `xl`.
 

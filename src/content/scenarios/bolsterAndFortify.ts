@@ -21,31 +21,45 @@ export const bolsterAndFortify: ScenarioContent = {
     {
       role: 'design',
       title: 'Creating a managed freshwater corridor',
+      highlightsLayout: 'locationCards',
       paragraphs: [
         'Bolster and Fortify focuses on a proposed Through-Delta Corridor that guides freshwater from the San Joaquin River through Old River toward Clifton Court Forebay and the southern pumping plants.',
         'The corridor combines three interventions:',
       ],
       highlights: [
         {
-          title: 'Reconstruct levees to hold back saltwater',
+          title: 'Franks Tract levees: Holding back saltwater',
           summary:
             'Franks Tract has remained flooded since its levees failed in the 1930s and is a primary pathway for salinity intrusion into the Delta. Rebuilding the degraded levees on the eastern edges of the tract, together with operable gates, will effectively block salty tidal water from entering the freshwater corridor.',
           paragraphs: [],
           mapSelectionKey: 'reconstructed-levees',
+          photo: {
+            image: '/images/places/franks-tract-levees.webp',
+            alt: 'Aerial view of Franks Tract: open water ringed by the remnants of its levees, farmland beside it',
+            credit: 'Ken James / California Department of Water Resources',
+          },
         },
         {
-          title: 'Install operable gates at Franks Tract',
+          title: 'Franks Tract gates: Controlling salinity in drought',
           summary:
             'Two operable salinity-control gates are proposed near the northeastern and southeastern corners of Franks Tract. During drought, these gates could limit saltwater movement to protect freshwater quality along the corridor.',
           paragraphs: [],
           mapSelectionKey: 'operable-gates',
+          photo: {
+            image: '/images/places/tide-gates.webp',
+            alt: 'Looking straight down on a row of operable gates spanning a channel, a log boom strung across the water',
+          },
         },
         {
-          title: 'Fortify the Old River corridor',
+          title: 'Old River: Fortifying the freshwater corridor',
           summary:
             'Farther south, existing levees along Old River would be repaired and reinforced to strengthen the freshwater route toward Clifton Court Forebay. These improvements could reduce the risk of levee failure and help maintain a reliable connection to the southern pumping plants.',
           paragraphs: [],
           mapSelectionKey: 'freshwater-corridor',
+          photo: {
+            image: '/images/places/levee-road.webp',
+            alt: 'Looking straight down on a levee road between a channel and a strip of marsh',
+          },
         },
       ],
     },

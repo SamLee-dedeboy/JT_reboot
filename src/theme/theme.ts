@@ -166,8 +166,6 @@ export const ranking = {
   overallRowHeight: 60,
   /** A criterion's row inside an opened scenario: room for a two-line name. */
   breakdownRowHeight: 40,
-  /** The breakout table's rail of controls, beside the table. */
-  breakoutRail: { md: '240px minmax(0, 1fr)', xl: '260px minmax(0, 1fr)' },
   /** The breakout table's least row heights on the site (px): a score, and a measure under it. */
   breakoutRow: { score: 52, entity: 38 },
   /** Below md the breakout table shows one scenario: its column, beside the metric names. */

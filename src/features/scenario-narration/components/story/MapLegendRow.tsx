@@ -1,5 +1,13 @@
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Box, ButtonBase, Collapse, Stack, Typography } from '@mui/material'
+import {
+  Box,
+  ButtonBase,
+  Collapse,
+  Stack,
+  Typography,
+  type SxProps,
+  type Theme,
+} from '@mui/material'
 import { useId, useState, type ReactNode } from 'react'
 import type { StoryPhoto } from '@/content/scenarios'
 import type { LegendItem } from '@/map/scenarios/config'
@@ -31,6 +39,77 @@ interface HighlightProps {
   photo?: StoryPhoto
 }
 
+/** A feature's map chip with "Show on map", switching its highlight on the map. */
+export function MapToggle({
+  title,
+  symbol,
+  selected,
+  dimmed = false,
+  onSelect,
+  sx,
+}: {
+  /** The feature's name, for the button's accessible label. */
+  title: string
+  symbol: LegendItem
+  selected: boolean
+  dimmed?: boolean
+  onSelect: () => void
+  /** Layout only: how the chip and label sit together. */
+  sx?: SxProps<Theme>
+}) {
+  return (
+    <ButtonBase
+      onClick={onSelect}
+      aria-pressed={selected}
+      aria-label={`${selected ? 'Clear' : 'Show'} ${title} on the map`}
+      sx={[
+        (theme) => ({
+          alignSelf: 'start',
+          justifySelf: 'start',
+          alignItems: 'center',
+          gap: jtSpacing.gap.sm,
+          minHeight: 44,
+          color: selected ? 'primary.main' : 'base.100',
+          transition: theme.transitions.create('color'),
+          '&:hover': { color: selected ? 'primary.main' : 'common.white' },
+          '&.Mui-focusVisible': {
+            outline: `2px solid ${theme.palette.common.white}`,
+            outlineOffset: theme.spacing(0.5),
+          },
+        }),
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
+      <ScenarioChip symbol={symbol} selected={selected} dimmed={dimmed} />
+      <Typography
+        variant="captionSmall"
+        component="span"
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: jtSpacing.gap.sm,
+          color: 'inherit',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <Box
+          aria-hidden="true"
+          sx={{
+            width: 9,
+            height: 9,
+            flex: '0 0 auto',
+            boxSizing: 'border-box',
+            border: '1.5px solid',
+            borderRadius: '50%',
+            bgcolor: selected ? 'currentColor' : 'transparent',
+          }}
+        />
+        {selected ? 'On map' : 'Show on map'}
+      </Typography>
+    </ButtonBase>
+  )
+}
+
 export default function MapLegendRow({
   title,
   kicker,
@@ -53,53 +132,17 @@ export default function MapLegendRow({
     <>
       {symbol && !onSelect && <ScenarioChip symbol={symbol} />}
       {symbol && onSelect && (
-        <ButtonBase
-          onClick={onSelect}
-          aria-pressed={selected}
-          aria-label={`${selected ? 'Clear' : 'Show'} ${title} on the map`}
-          sx={(theme) => ({
-            alignSelf: 'start',
-            justifySelf: 'start',
+        <MapToggle
+          title={title}
+          symbol={symbol}
+          selected={selected}
+          dimmed={dimmed}
+          onSelect={onSelect}
+          sx={{
             flexDirection: stackToggle ? 'row' : { xs: 'row', sm: 'column' },
             alignItems: stackToggle ? 'center' : { xs: 'center', sm: 'flex-start' },
-            gap: jtSpacing.gap.sm,
-            minHeight: 44,
-            color: selected ? 'primary.main' : 'base.100',
-            transition: theme.transitions.create('color'),
-            '&:hover': { color: selected ? 'primary.main' : 'common.white' },
-            '&.Mui-focusVisible': {
-              outline: `2px solid ${theme.palette.common.white}`,
-              outlineOffset: theme.spacing(0.5),
-            },
-          })}
-        >
-          <ScenarioChip symbol={symbol} selected={selected} dimmed={dimmed} />
-          <Typography
-            variant="captionSmall"
-            component="span"
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: jtSpacing.gap.sm,
-              color: 'inherit',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <Box
-              aria-hidden="true"
-              sx={{
-                width: 9,
-                height: 9,
-                flex: '0 0 auto',
-                boxSizing: 'border-box',
-                border: '1.5px solid',
-                borderRadius: '50%',
-                bgcolor: selected ? 'currentColor' : 'transparent',
-              }}
-            />
-            {selected ? 'On map' : 'Show on map'}
-          </Typography>
-        </ButtonBase>
+          }}
+        />
       )}
 
       <Box sx={{ minWidth: 0 }}>

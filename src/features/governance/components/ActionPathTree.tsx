@@ -143,17 +143,12 @@ export default function ActionPathTree({
   // With room, each score level carries its meaning; otherwise the key above says it.
   const labelBlock = 120
   const spelled = plotWidth * 0.25 >= labelBlock
-  // Unspelled, the centered 0.25 sits a tier higher, clear of 0.20 just left of it. Spelled,
-  // 1.00 sits a tier higher, clear of 0.75's meaning.
-  const raise = (level: number) => (spelled ? (level === 1 ? 38 : 0) : level === 0.25 ? 22 : 0)
+  // Spelled, 1.00 sits a tier higher, clear of 0.75's meaning.
+  const raise = (level: number) => (spelled && level === 1 ? 38 : 0)
   const tierBottom = (level: number) => headY - 4 - raise(level)
-  // The axis title's bottom: clear of the tallest of the low score levels under it (with
-  // its meaning, a value over two lines; without, 0.25's raised value).
-  const axisTitleY = spelled ? tierBottom(0.2) - 60 : tierBottom(0.25) - 24
-  // Spelled, 0.20's and 1.00's meanings sit left of their lines: 0.20's in the room down to
-  // 0, 1.00's clear of the lead names.
-  const labelWidthAt = (level: number) =>
-    level === 0.2 ? Math.min(labelBlock, 0.2 * plotWidth - 10) : labelBlock
+  // The axis title's bottom: clear of the low score levels under it (with its meaning, a
+  // value over two lines; without, the value alone).
+  const axisTitleY = spelled ? tierBottom(0.1) - 60 : tierBottom(0.1) - 24
   // A one-scenario band's rows are bracketed just left of its own lane; its label sits left
   // of the bracket, joined by a short tick, and the band reaches just far enough left to
   // hold it. (The lanes to its left have already ended by then.)
@@ -282,7 +277,8 @@ export default function ActionPathTree({
 
         {/* Score levels, set level: the value, then (with room) what it means. */}
         {SCORE_LEVELS.map((level) => {
-          const before = spelled && (level === 0.2 || level === 1)
+          // 1.00's meaning sits left of its line, clear of the lead names.
+          const before = spelled && level === 1
           return (
             <Box
               key={level}
@@ -295,7 +291,7 @@ export default function ActionPathTree({
                   : spelled
                     ? 'translateY(-100%)'
                     : 'translate(-50%, -100%)',
-                width: spelled ? labelWidthAt(level) : undefined,
+                width: spelled ? labelBlock : undefined,
                 textAlign: before ? 'right' : undefined,
                 whiteSpace: spelled ? undefined : 'nowrap',
               }}

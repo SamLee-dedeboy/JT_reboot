@@ -80,17 +80,27 @@ export const flow = {
     swatchBorderUnselected: palette.base[100],
     swatchSize: '1.1rem',
   },
-  // Data-only: hues for strategy combinations (sankey bands and combination rows).
-  // Muted, mid-light colors that sit calmly on the dark ground, each >= 4.5:1 on
-  // base.700. Every combination gets one, largest group first; they repeat.
+  // Data-only: categorical hues for strategy combinations (sankey bands and
+  // combination rows): the dashboard's original 15 distinct colors plus two from
+  // the same set, since up to 17 combinations show at once. Combinations on
+  // screen get one each, largest group first.
   combinationPalette: [
-    '#6fb8d0', // river
-    '#e3a857', // ochre
-    '#5a8fd8', // bay
-    '#a497e8', // lavender
-    '#63b98c', // tule
-    '#e8806f', // coral
-    '#d8cb72', // straw
-    '#cc8dbc', // mauve
+    '#e6194b',
+    '#f58231',
+    '#ffe119',
+    '#bfef45',
+    '#3cb44b',
+    '#42d4f4',
+    '#4363d8',
+    '#911eb4',
+    '#f032e6',
+    '#fabed4',
+    '#469990',
+    '#dcbeff',
+    '#9a6324',
+    '#aaffc3',
+    '#ffd8b1',
+    '#808000',
+    '#fffac8',
   ],
 } as const

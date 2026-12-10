@@ -22,6 +22,8 @@ import useScrollSpy from './useScrollSpy'
 export interface NavRailItem {
   id: string
   label: string
+  /** A shorter name for the section bar (SectionBar), where the full label would not fit. */
+  barLabel?: string
   disabled?: boolean
   indent?: boolean
   /** Shown before the label, e.g. a criterion icon. */

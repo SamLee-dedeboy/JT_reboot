@@ -1,8 +1,6 @@
 # Maps
 
-The Mapbox maps the public site draws. Nothing here imports from a feature or from
-`src/internal/`; internal-only maps (the drinking-water station map, KelpFusion) live in
-`src/internal/delta-stations/` and `src/internal/kelp/`.
+The Mapbox maps the public site draws. Nothing here imports from a feature.
 
 ## Shared pieces
 
@@ -34,10 +32,10 @@ Used by each scenario's story page (`IntroductionPage`) and the modeling overvie
 
 | File                   | What it does                                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `config.ts`            | Per scenario: layers, legend, annotations, highlight colors, and which bounds from `cameras.ts` |
+| `config.ts`            | Per scenario: layers, legend, area labels, highlight colors, and which bounds from `cameras.ts` |
 | `Layers.tsx`           | Draws a scenario's layers                                                                       |
 | `Camera.tsx`           | Moves the camera as the reader scrolls                                                          |
-| `Annotations.tsx`      | On-map labels                                                                                   |
+| `AreaLabels.tsx`       | White chips that name a map's features, in place of a key                                       |
 | `Legend.tsx`           | The map key                                                                                     |
 | `SalinitySnapshot.tsx` | One still frame of the hero salinity data, for a scenario that sets `salinitySnapshotFrame`     |
 | `flowArrows.ts`        | The arrows showing water movement                                                               |

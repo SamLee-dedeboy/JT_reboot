@@ -55,7 +55,7 @@ export const chart = {
       lessOutflow: palette.accent.pink,
     },
     // Diverging score scale, matching the site's Good / Unacceptable thresholds
-    // (Playground): blue = better than today, brick red = worse; grey = no change.
+    // blue = better than today, brick red = worse; grey = no change.
     // Hue by sign, alpha scaled by magnitude at the call site. `belowText` is the
     // red lightened for numbers on the dark ground.
     above: palette.brand.primaryBlue,
@@ -152,16 +152,5 @@ export const chart = {
     tidal: palette.elevation.tidal,
     subsided: palette.elevation.subsided,
     line: palette.common.white,
-  },
-  // Internal site map: navbar menu edges vs. in-page links between routes.
-  siteMap: {
-    menuEdge: palette.base[300],
-    linkEdge: palette.accent.blue,
-    dynamicEdge: palette.accent.purple,
-    plannedEdge: palette.base[400],
-    selected: palette.brand.primaryGreen,
-    warning: palette.accent.orange,
-    nodeSurface: palette.base[700],
-    nodeBorder: palette.border.default,
   },
 } as const

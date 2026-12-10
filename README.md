@@ -51,10 +51,7 @@ Current routes:
 | `/pages/project-documentation` | `components/repo/ProjectDocumentation` |
 | `/pages/service-learning`      | `components/repo/ServiceLearning`      |
 | `/pages/resources`             | `components/repo/Resources`            |
-| `/pages/playground`            | `components/internal/Playground`       |
 | `/pages/watershed`             | `components/internal/Watershed`        |
-| `/pages/kelp-diagram`          | `components/internal/KelpDiagram`      |
-| `/design-system`               | `design/DesignSystem`                  |
 
 `src/App.tsx` is intentionally small. It renders `LandingPage`, which composes the public home page from the home-section components.
 
@@ -62,7 +59,7 @@ Current routes:
 
 ### `components/common`
 
-Reusable site primitives used across public pages, repository pages, internal tools, and the design system.
+Reusable site primitives used across public pages and repository pages.
 
 - `Navbar` and `Footer` provide the global site frame.
 - `Logo`, `Icon`, `Eyebrow`, `Highlight`, `Section`, and `SectionHead` are shared presentation primitives.
@@ -104,17 +101,6 @@ Shared repository components:
 
 Use this folder for anything under the navbar's Repository menu.
 
-### `components/internal`
-
-Internal project tools and their shared shell.
-
-- `Playground` combines the water-quality timeline with map views.
-- `Watershed` shows the internal watershed scenario dashboard.
-- `KelpDiagram` provides a standalone KelpFusion map view.
-- `PageLayout` is the shared internal-tool page wrapper.
-
-Use this folder for routes under the navbar's Internal menu.
-
 ### `components/maps`
 
 Mapbox and map-overlay components.
@@ -139,12 +125,6 @@ Data visualizations that are not general-purpose UI.
 - `docYears.ts` provides repository document/timeline content.
 - `resources.ts` provides references and articles.
 - `studios.ts` provides service-learning studio content.
-
-## Design System
-
-`src/design` contains the in-app design-system reference at `/design-system`.
-
-It documents and previews the current visual system, including color, typography, logo usage, numbering, cards, and common component examples. It is an internal reference route, not part of the public home-page flow.
 
 ## Theme
 

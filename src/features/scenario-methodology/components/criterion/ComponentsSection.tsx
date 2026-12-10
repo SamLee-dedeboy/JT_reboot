@@ -21,7 +21,7 @@ import { CitedText } from './citations'
 import CaveatsPanel from './CaveatsPanel'
 import { type SectionProps, methodologyTextColumnSx, sectionSx } from './criterionLayout'
 
-const COUNT_WORDS: Record<number, string> = { 3: 'three', 4: 'four' }
+const COUNT_WORDS: Record<number, string> = { 3: 'three', 4: 'four', 5: 'five' }
 
 export default function ComponentsSection({ story, accent }: SectionProps) {
   const { intro, items } = story.components

@@ -1,7 +1,10 @@
-// Which of a page's sections is in view: the one crossing a band 40–45% down the viewport.
-// NavRail and SectionTabs both read it, so a rail and the tabs that replace it on a phone
-// always agree on the current section. Before any section reaches the band, the first one.
+// Which of a page's sections is in view: the last one whose top has passed a reading line 40%
+// down the viewport, so a section stays current all the way through however tall it is.
+// NavRail, SectionBar and SectionTabs all read it, so a rail and the bar or tabs that replace
+// it always agree on the current section. Before any section reaches the line, the first one.
 import { useEffect, useState } from 'react'
+
+const READING_LINE = 0.4
 
 export default function useScrollSpy(ids: string[], enabled = true) {
   const [active, setActive] = useState(ids[0] ?? '')
@@ -10,26 +13,25 @@ export default function useScrollSpy(ids: string[], enabled = true) {
 
   useEffect(() => {
     if (!enabled) return
+    const sectionIds = idKey.split('|')
 
-    const els = idKey
-      .split('|')
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => !!el)
-    if (!els.length) return
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
-        const id = visible[0]?.target.id
-        if (!id) return
-        setActive(id)
-      },
-      { rootMargin: '-40% 0px -55% 0px', threshold: [0, 0.25, 0.5, 1] },
-    )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
+    // Runs on every scroll; React skips the re-render while the section stays the same.
+    const update = () => {
+      const line = window.innerHeight * READING_LINE
+      let current = sectionIds[0] ?? ''
+      for (const id of sectionIds) {
+        const top = document.getElementById(id)?.getBoundingClientRect().top
+        if (top !== undefined && top <= line) current = id
+      }
+      setActive(current)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
   }, [enabled, idKey])
 
   return ids.includes(active) ? active : (ids[0] ?? '')

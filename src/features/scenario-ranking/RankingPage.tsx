@@ -22,7 +22,7 @@ export default function RankingPage() {
       <Navbar />
       <Box component="main" sx={{ bgcolor: 'base.800', color: 'common.white' }}>
         <RankingHero activeView={activeView} />
-        {activeView === 'by-criterion' ? <CriterionTable embedded /> : <ByScenarioView />}
+        {activeView === 'by-criterion' ? <CriterionTable /> : <ByScenarioView />}
       </Box>
       <Footer />
     </>

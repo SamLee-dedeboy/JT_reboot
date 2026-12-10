@@ -11,7 +11,7 @@ export default function HowEvaluatedSection() {
       component="section"
       id="how-evaluated"
       aria-labelledby="how-evaluated-title"
-      sx={[{ ...sectionSx, gridRow: { lg: 1 } }, (theme) => fullBleedBand(theme.palette.base[700])]}
+      sx={[{ ...sectionSx, gridRow: { xl: 1 } }, (theme) => fullBleedBand(theme.palette.base[700])]}
     >
       <Typography id="how-evaluated-title" variant="h2" sx={{ mb: jtSpacing.gap.md }}>
         How are scenarios evaluated?

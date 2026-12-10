@@ -26,6 +26,10 @@ export const callingOnReserves: ScenarioContent = {
       subsections: [
         {
           title: 'When and how much water is released',
+          banner: {
+            image: '/images/scenarios/web/calling-on-reserves.webp',
+            alt: 'Water pouring through the open spillway gates of a dam',
+          },
           paragraphs: [
             'The overall goal of this modeled scenario is to increase year-to-year carryover storage in Shasta Reservoir by 20% (from current standards) by reducing demand and timing releases in ways that most benefit fish. This is done through reductions to Central Valley Project (CVP) contractor allocations - including Settlement, Exchange, and ag service contractors north and south of the Delta. The model’s logic used for these reductions is based on the U.S. Bureau of Reclamation’s “modified natural hydrograph, Alt 3 scenario” to adjust CVP allocations in response to a target Shasta storage. The increase in carryover is considered a target and not a guarantee since there is inherent uncertainty in the hydrologic forecasts that are part of complex allocation procedures. Changing CVP allocations affects many other parts of the state’s water infrastructure delivery system as the balancing among reservoirs (Trinity, Shasta, and Folsom) will shift, the timing and volume of releases and river flows for deliveries will change, and the coordinating operating agreement (COA) balance between Central Valley Project and State Water Project may change.',
             'In addition, the higher Shasta storage leading into a wet winter season can lead to more frequent or larger (or both) flood releases from Shasta. These spills may show up as additional Delta inflow. Reduced allocations may show up as reduced export pumping. These factors together can affect salinity in different parts of the Delta.',

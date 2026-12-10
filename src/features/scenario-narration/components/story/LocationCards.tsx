@@ -15,9 +15,12 @@ type Highlight = NonNullable<ScenarioChapter['highlights']>[number]
 function LocationBanner({
   highlight,
   renderText,
+  mapToggle,
 }: {
   highlight: Highlight
   renderText: (text: string) => ReactNode
+  /** The place's "Show on map" toggle, when the map draws it. */
+  mapToggle?: ReactNode
 }) {
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
@@ -104,6 +107,7 @@ function LocationBanner({
       </Box>
 
       <Stack spacing={jtSpacing.gap.md} sx={{ mt: jtSpacing.component.sm }}>
+        {mapToggle}
         <Typography variant="body1" sx={{ color: 'base.50' }}>
           {renderText(highlight.summary)}
         </Typography>
@@ -157,14 +161,22 @@ function LocationBanner({
 export default function LocationCards({
   highlights,
   renderText,
+  renderMapToggle,
 }: {
   highlights: Highlight[]
   renderText: (text: string) => ReactNode
+  /** Builds a place's map toggle; places the map doesn't draw return nothing. */
+  renderMapToggle?: (highlight: Highlight) => ReactNode
 }) {
   return (
     <Stack spacing={jtSpacing.section.sm} sx={{ mt: jtSpacing.component.md }}>
       {highlights.map((highlight) => (
-        <LocationBanner key={highlight.title} highlight={highlight} renderText={renderText} />
+        <LocationBanner
+          key={highlight.title}
+          highlight={highlight}
+          renderText={renderText}
+          mapToggle={renderMapToggle?.(highlight)}
+        />
       ))}
     </Stack>
   )
