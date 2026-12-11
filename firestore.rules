@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// The public scenario vote (src/features/scenario-ranking/model/votes.ts).
+// Anyone may read the votes and add one; nobody may change or delete one.
+// A vote is the six scenario shares, each 0–1 and summing to 1, plus the server's time.
+// Keep the key list in step with VOTE_KEYS (votes.test.ts checks).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isShare(value) {
+      return (value is int || value is float) && value >= 0 && value <= 1;
+    }
+
+    function isValidVote(vote) {
+      return vote.keys().hasOnly(['timestamp', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
+        && vote.keys().hasAll(['timestamp', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
+        && vote.timestamp == request.time
+        && isShare(vote.ngw) && isShare(vote.em) && isShare(vote.bf)
+        && isShare(vote.cor) && isShare(vote.tunnel) && isShare(vote.bau)
+        && math.abs(vote.ngw + vote.em + vote.bf + vote.cor + vote.tunnel + vote.bau - 1) < 0.000001;
+    }
+
+    match /scenarioVotes/{voteId} {
+      allow read: if true;
+      allow create: if isValidVote(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Everything else stays closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
