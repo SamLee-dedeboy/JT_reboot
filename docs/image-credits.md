@@ -1,12 +1,12 @@
 # Image credits
 
-Where each photo under `public/images/` came from, so credit lines can be added to the
-site later. The files themselves carry no metadata (EXIF/XMP is stripped on conversion),
-so this ledger is the only record. Add a row whenever a photo is added or replaced.
+Where each photo under `public/images/` came from. The files themselves carry no
+metadata (EXIF/XMP is stripped on conversion), so this ledger is the only record. Add a
+row whenever a photo is added or replaced.
 
-Photos already credited on the page (a `credit` field in content, such as the habitat
-photos in `src/content/scenarios/newGreenWatershed.ts`) are tracked there and are not
-repeated here.
+Every credited photo is listed here, including those that also show a credit on the page.
+The **On page** column says whether the site shows the credit: **yes** means a `credit`
+field in content, and that field must match the photographer given here.
 
 Status: **known** (source and photographer confirmed), **partial** (source known,
 photographer or original ID missing), **unknown** (still to trace).
@@ -28,21 +28,43 @@ None of these banners shows a credit on the site yet.
 
 ## Habitat photos: `public/images/habitats/`
 
-The other photos in this folder show their credit on the page (see the note at the top).
-
-| File                | Used on                                                                       | Subject                                                                                   | Source                                                    | Photographer | Status  |
-| ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------ | ------- |
-| `franks-tract.webp` | Eco Machine, "Franks Tract: Reshaping water pathways" photo (no credit shown) | Aerial of Franks Tract: open water, remnant levee islands, homes and marinas on the right | ? (supplied by the team on 2026-12-02 as a 2000×1333 JPG) | ?            | unknown |
+| File                             | Used on                                                                            | Subject                                                                                    | Source                                                    | Photographer      | On page        | Status  |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------- | ----------------- | -------------- | ------- |
+| `dutch-slough-tidal-marsh.webp`  | New Green Watershed, "Restoring tidal wetlands"                                    | Aerial of the restored Dutch Slough tidal marsh near Oakley, threaded with channels        | DWR                                                       | Ken James         | yes            | known   |
+| `twitchell-island-wetlands.webp` | New Green Watershed, "Keeping peat soils wet"                                      | Aerial of flooded wetland cells on subsided peat soils at Twitchell Island                 | DWR                                                       | Xavier Mascareñas | yes            | known   |
+| `tides-end-wetlands.webp`        | New Green Watershed, "Maximizing habitat diversity in transitional areas"          | Seasonal wetlands and marsh grasses at the Tide's End restoration site, Yolo County        | DWR                                                       | Ken James         | yes            | known   |
+| `stanislaus-forest.webp`         | New Green Watershed, "Forest restoration"; Watershed page, "Climate variability"   | Aerial of conifer forest along a river in the Stanislaus River watershed                   | DWR                                                       | ?                 | yes (DWR only) | partial |
+| `thompson-meadow.webp`           | New Green Watershed, "Meadow restoration"; Watershed page, "Meadow hydrology"      | Restored mountain meadow ringed by pines at Thompson Meadow                                | DWR                                                       | ?                 | yes (DWR only) | partial |
+| `grizzly-slough-floodplain.webp` | New Green Watershed, "Floodplain restoration"; Watershed page, "Flood attenuation" | Aerial of a channel across the reconnected Grizzly Slough floodplain by the Cosumnes River | DWR                                                       | Xavier Mascareñas | yes            | known   |
+| `suisun-marsh.webp`              | Eco Machine, "Suisun Marsh: Redirecting tidal energy"                              | Aerial of Suisun Marsh: tule islands and channels in open water below dry hills            | DWR                                                       | ?                 | yes (DWR only) | partial |
+| `franks-tract.webp`              | Eco Machine, "Franks Tract: Reshaping water pathways"                              | Aerial of Franks Tract: open water, remnant levee islands, homes and marinas on the right  | ? (supplied by the team on 2026-12-02 as a 2000×1333 JPG) | ?                 | no             | unknown |
 
 ## Story place photos: `public/images/places/`
 
 Photos of the infrastructure a scenario builds, moved here from the spare library.
 
-| File                       | Used on                                                                       | Subject                                                     | Original in git                                        | Source | Photographer | Status  |
-| -------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | ------ | ------------ | ------- |
-| `franks-tract-levees.webp` | Bolster & Fortify, "Reconstruct levees to hold back saltwater" (credit shown) | Aerial of Franks Tract, open water ringed by levees         | `93289b0:public/images/habitats/franks-tract.webp`     | DWR    | Ken James    | known   |
-| `tide-gates.webp`          | Bolster & Fortify, "Install operable gates at Franks Tract"                   | Top-down aerial of tide gates with a log boom               | `d0897ad^:public/images/scenarios/bolster-fortify.jpg` | ?      | ?            | unknown |
-| `levee-road.webp`          | Bolster & Fortify, "Fortify the Old River corridor"                           | Top-down aerial of a levee road, marsh strip and open water | `d0897ad^:public/images/scenarios/eco-machine.jpg`     | ?      | ?            | unknown |
+| File                       | Used on                                                                               | Subject                                                     | Original in git                                        | Source | Photographer | Status  |
+| -------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | ------ | ------------ | ------- |
+| `franks-tract-levees.webp` | Bolster & Fortify, "Reconstruct levees to hold back saltwater" (credit shown on page) | Aerial of Franks Tract, open water ringed by levees         | `93289b0:public/images/habitats/franks-tract.webp`     | DWR    | Ken James    | known   |
+| `tide-gates.webp`          | Bolster & Fortify, "Install operable gates at Franks Tract"                           | Top-down aerial of tide gates with a log boom               | `d0897ad^:public/images/scenarios/bolster-fortify.jpg` | ?      | ?            | unknown |
+| `levee-road.webp`          | Bolster & Fortify, "Fortify the Old River corridor"                                   | Top-down aerial of a levee road, marsh strip and open water | `d0897ad^:public/images/scenarios/eco-machine.jpg`     | ?      | ?            | unknown |
+
+## DWR photos added 2026-12-09: `public/images/places/`
+
+Supplied by the team as 2400 px JPGs and converted to WebP. They are used in the
+Just-Transitions-in-the-Delta.github.io repository, where they replace the Bethany
+Reservoir and Shasta placeholders below, `places/tide-gates.webp` and
+`scenarios/web/bolster-fortify-2.webp`. No credit is shown on the site yet. All are marked
+public domain in their metadata, except the Salton Sea photo, which has no metadata.
+
+| File                       | Used on                                                                  | Subject                                                         | Original file                                              | Source | Photographer      | Status  |
+| -------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- | ---------------------------------------------------------- | ------ | ----------------- | ------- |
+| `bethany-reservoir.webp`   | A Tunnel, "Bethany Reservoir: Connecting to the existing system"         | Aerial of Bethany Reservoir among dry hills                     | `2025_10_30_KJ_0263_Delta_Aerials.jpg`                     | DWR    | Ken James         | known   |
+| `shasta-dam.webp`          | Calling on Reserves, "When and how much water is released" banner        | Aerial of Shasta Dam releasing water below Lake Shasta          | `2025_05_20_KJ_1167_Lake_Levels.jpg`                       | DWR    | Ken James         | known   |
+| `suisun-gates-aerial.webp` | Bolster & Fortify, "Franks Tract gates: Controlling salinity in drought" | Aerial of the Suisun Marsh Salinity Control Gates               | `2025_08_28_KJ_2391_Delta_Aerials.jpg`                     | DWR    | Ken James         | known   |
+| `suisun-gates-sunset.webp` | Bolster & Fortify scenario cover and landing card                        | Drone view of the Suisun Marsh Salinity Control Gates at sunset | `2026_02_12_XM_0033_Suisun_Salinity_Gates_Night_DRONE.JPG` | DWR    | Xavier Mascareñas | known   |
+| `suisun-marsh-stilts.webp` | Not used yet                                                             | Black-necked stilts wading near the Suisun gates                | `2024_11_12_XM_0002_Suisun_Marsh_Gates.JPG`                | DWR    | Xavier Mascareñas | known   |
+| `salton-sea-sunset.webp`   | Not used yet                                                             | Drone view of the Salton Sea at sunset                          | `2026_05_21_XM_0015_Salton_Sea_Sunset_DRONE.jpg`           | DWR    | Xavier Mascareñas | partial |
 
 ## Placeholders still to replace
 
