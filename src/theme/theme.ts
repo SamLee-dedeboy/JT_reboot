@@ -256,6 +256,57 @@ export const ranking = {
     /** The phone sheet's top three: rank · scenario · move · score, one track for every row. */
     topThree: `2.25rem minmax(0, 1fr) 2.5rem 2rem`,
   },
+  /**
+   * The public vote: a jar of fresh water (ten parts) poured into one tank per scenario. Teal
+   * is only ever water: every water and glass color is the salinity teal; controls stay in
+   * the brand green. Sizes are px.
+   */
+  vote: {
+    /**
+     * The jar panel and the ballot cards. Below lg the panel spans the top, laid out in a row
+     * from sm; from lg it stands in its own column beside the cards and stays in view.
+     */
+    layout: {
+      xs: 'minmax(0, 1fr)',
+      lg: '320px minmax(0, 1fr)',
+      xl: '340px minmax(0, 1fr)',
+      xxl: '380px minmax(0, 1fr)',
+    },
+    /** Six cards in even rows at every size: 1, 2, 3, then 2 beside the panel, then 3. */
+    cardColumns: {
+      xs: 'minmax(0, 1fr)',
+      sm: 'repeat(2, minmax(0, 1fr))',
+      md: 'repeat(3, minmax(0, 1fr))',
+      lg: 'repeat(2, minmax(0, 1fr))',
+      xl: 'repeat(3, minmax(0, 1fr))',
+    },
+    /** The sent panel's columns while it spans the top (sm to lg): your split, then everyone's. */
+    sentColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'minmax(0, 1fr)' },
+    checkIcon: 28,
+    /** The jar's controls beside it, when the panel spans the top: kept to a readable width. */
+    controlsMaxWidth: 440,
+    /** The story photo across the top of a ballot card. */
+    imageHeight: 120,
+    /** A summary is cut to this many lines so the tanks across a row line up. */
+    summaryLines: 3,
+    jar: { width: 180, height: 220, radius: '24px 24px 36px 36px' },
+    neck: { width: 96, height: 20, radius: '6px 6px 0 0' },
+    tank: { height: 112, radius: '4px 4px 16px 16px' },
+    /** Above this share of a tank, your pour's label hangs under its line instead of over it. */
+    markerLabelFlip: 0.6,
+    glass: 'rgba(119,214,215,0.5)',
+    glassWidth: 2,
+    /** The ripple on a water surface. */
+    waveHeight: 10,
+    /** Your pour, drawn over the public water after voting. */
+    marker: { width: 2, style: 'dashed' },
+    /** A row of "How you split your jar". */
+    splitBar: { height: 6, radius: 3 },
+    /** The results key's water swatch and dashed-line sample. */
+    legend: { swatchWidth: 18, swatchHeight: 12, lineWidth: 22 },
+    stepButton: { height: 44 },
+    motion: { drainSeconds: 0.45, riseSeconds: 0.6 },
+  },
 } as const
 
 // The salinity explorer's controls. Height grows with controlValue's type; inset and

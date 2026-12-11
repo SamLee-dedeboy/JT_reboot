@@ -138,6 +138,11 @@ export const navItems: NavItem[] = [
             href: '/scenarios/ranking/by-criterion',
             caption: 'See how each criterion score is built',
           },
+          {
+            label: 'Vote',
+            href: '/scenarios/ranking/vote',
+            caption: 'Pour your jar of water into the futures you choose',
+          },
         ],
       },
     ],

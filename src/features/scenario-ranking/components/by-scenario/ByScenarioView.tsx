@@ -5,13 +5,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { jtSpacing, ranking } from '@/theme'
 import type { Climate } from '../../model/criteria'
-import { Segmented } from '@/ui'
+import { ActionButton, Segmented } from '@/ui'
 import { SCENARIOS, SLR_SCENARIOS } from '../../model/scenarioScores'
 import OverallRankingChart from './OverallRankingChart'
 import WeightedRankingChart from './WeightedRankingChart'
 import RankingSection from './RankingSection'
 import HeadsUp from './HeadsUp'
 import CriteriaKey from './CriteriaKey'
+import { voteBackend } from '../../model/voteBackend'
 
 /** The scenarios ranked on this page: the six adaptation scenarios. */
 const scenarioSet = {
@@ -150,6 +151,21 @@ export default function ByScenarioView() {
       >
         <WeightedRankingChart scenarios={scenarioSet.scenarios} />
       </RankingSection>
+
+      {/* The vote has its own page; this points readers there once they have seen the rankings. */}
+      {voteBackend && (
+        <RankingSection
+          sectionId="vote-invite"
+          eyebrow="Have your say"
+          title="Which futures get your water?"
+          introduction="You have one jar of fresh water. Pour it into the futures you would choose, then see where everyone’s water went."
+          background="base.800"
+        >
+          <Box>
+            <ActionButton label="Pour your jar" href="/scenarios/ranking/vote" />
+          </Box>
+        </RankingSection>
+      )}
     </>
   )
 }

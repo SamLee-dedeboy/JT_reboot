@@ -93,3 +93,22 @@ widths are theme tokens under `ranking` in `src/theme/theme.ts`; text styles are
 | `model/mapModel.ts`                            | Which measures the map can draw, and how they group into tabs                |
 | `model/scenarioScores.ts`                      | Each scenario's criterion scores, for By scenario                            |
 | `components/regions/`                          | Region shapes, keys, labels and legends for the map views                    |
+
+## Public vote (By scenario, last section)
+
+Visitors split 10 points among the six scenarios; each vote is stored as the scenarios' shares
+(summing to 1) plus the server's timestamp, and everyone's totals update live. There is no
+server of our own: the page writes to and listens on a Firestore collection (`scenarioVotes`).
+
+| File                                     | What is in it                                                          |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| `components/by-scenario/VoteSection.tsx` | The ballot, the visitor's own split after voting, and the live results |
+| `model/votes.ts`                         | The vote's shape, the points budget, validation and tallying           |
+| `model/voteBackend.ts`                   | Firestore: submitting, and the live tally (aggregate + listener)       |
+| `/firestore.rules`                       | Server-side check: exact keys, shares 0–1 summing to 1, no edits       |
+
+Setup: create a Firebase project with Firestore, register a web app, and set
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID` in `.env` (and in
+the build that deploys the site). Publish the rules with `firebase deploy --only firestore:rules`
+or paste them into the console. Without the variables, `npm run dev` runs a demo that keeps votes
+in the tab, and a production build hides the section.

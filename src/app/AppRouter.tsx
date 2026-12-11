@@ -20,6 +20,7 @@ const UpstreamRestorationPage = lazy(() => import('../features/watershed/Upstrea
 const CoDesignDashboard = lazy(() => import('../features/co-design/CoDesignDashboard'))
 const CriterionPage = lazy(() => import('../features/scenario-methodology/CriterionPage'))
 const RankingPage = lazy(() => import('../features/scenario-ranking/RankingPage'))
+const VotePage = lazy(() => import('../features/scenario-ranking/VotePage'))
 const EvaluationPage = lazy(() => import('../features/scenario-methodology/EvaluationPage'))
 const FamiliesPage = lazy(() => import('../features/scenario-methodology/FamiliesPage'))
 const GovernancePage = lazy(() => import('../features/governance/GovernancePage'))
@@ -39,6 +40,7 @@ export default function AppRouter() {
       <Route path="/scenarios/evaluation/families" element={deferred(<FamiliesPage />)} />
       <Route path="/scenarios/evaluation/:teamId" element={deferred(<CriterionPage />)} />
       <Route path="/scenarios/ranking" element={deferred(<RankingPage />)} />
+      <Route path="/scenarios/ranking/vote" element={deferred(<VotePage />)} />
       <Route path="/scenarios/ranking/:view" element={deferred(<RankingPage />)} />
       <Route path="/scenarios/:scenarioSlug" element={<StoryPage />} />
       <Route path="/pages/project-documentation" element={<ProjectDocumentation />} />
