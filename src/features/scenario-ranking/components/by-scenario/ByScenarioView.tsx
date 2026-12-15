@@ -162,7 +162,7 @@ export default function ByScenarioView() {
           background="base.800"
         >
           <Box>
-            <ActionButton label="Pour your jar" href="/scenarios/ranking/vote" />
+            <ActionButton label="Cast your water" href="/scenarios/ranking/vote" />
           </Box>
         </RankingSection>
       )}

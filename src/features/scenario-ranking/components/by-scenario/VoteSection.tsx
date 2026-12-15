@@ -14,6 +14,7 @@ import { focusRing } from '@/ui/focusRing'
 import { borderedPanelSx, raisedCardSx } from '@/ui/surfaceStyles'
 import { assetUrl } from '@/utils/baseUrl'
 import { DRILL_SCENARIOS } from '../../model/criteria'
+import { TEAMS } from '../../model/teams'
 import { voteBackend } from '../../model/voteBackend'
 import {
   VOTE_KEYS,
@@ -51,6 +52,11 @@ const storyBySlug = Object.fromEntries(
  */
 const BALLOT: readonly VoteKey[] = ['bau', ...VOTE_KEYS.filter((key) => key !== 'bau')]
 const NO_STORY: ReadonlySet<VoteKey> = new Set<VoteKey>(['bau'])
+
+/** The ranking's criteria in a sentence: "Ecology, …, and Economy". */
+const CRITERIA = new Intl.ListFormat('en', { type: 'conjunction' }).format(
+  TEAMS.map((team) => team.name),
+)
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 const partsLabel = (parts: number) => `${parts} ${parts === 1 ? 'part' : 'parts'}`
@@ -499,7 +505,7 @@ function BallotCard({
 
   return (
     <Box component="article" aria-labelledby={`vote-${scenario}`} sx={raisedCardSx}>
-      <Box sx={{ height: vote.imageHeight, overflow: 'hidden' }}>
+      <Box sx={{ aspectRatio: vote.imageRatio, overflow: 'hidden' }}>
         <Box
           component="img"
           className="raised-card-media"
@@ -516,13 +522,11 @@ function BallotCard({
         <Typography
           variant="body2"
           sx={{
-            display: '-webkit-box',
-            WebkitLineClamp: vote.summaryLines,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
+            // Side by side, every card keeps the same room so the story links line up.
+            minHeight: { sm: `${vote.summaryLines}lh` },
           }}
         >
-          {story.summary}
+          {story.shortSummary ?? story.summary}
         </Typography>
         {NO_STORY.has(scenario) ? (
           <Box>
@@ -722,6 +726,7 @@ export default function VoteSection() {
       sectionId="vote"
       eyebrow="Have your say"
       title="Which futures get your water?"
+      titleComponent="h1"
       introduction={
         sent
           ? 'Your water is in. Each tank now holds its share of everyone’s water; the dashed line marks your own pour.'
@@ -730,9 +735,18 @@ export default function VoteSection() {
       background="base.800"
     >
       <Stack spacing={jtSpacing.section.sm}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} useFlexGap spacing={jtSpacing.gap.md}>
-          <TextLink label="See how they rank" href="/scenarios/ranking" />
-          <TextLink label="Read the scores by criterion" href="/scenarios/ranking/by-criterion" />
+        <Stack spacing={jtSpacing.gap.md}>
+          <Typography
+            variant="body1"
+            sx={{ color: 'base.100', maxWidth: jtSpacing.paragraphMaxWidth.default }}
+          >
+            {sent ? 'See' : 'Before you vote, see'} how each future does on six criteria: {CRITERIA}
+            . You can also weigh the ones that matter most to you and watch the ranking change.
+          </Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} useFlexGap spacing={jtSpacing.gap.md}>
+            <TextLink label="See how they rank" href="/scenarios/ranking" />
+            <TextLink label="Read the scores by criterion" href="/scenarios/ranking/by-criterion" />
+          </Stack>
         </Stack>
 
         {backend.mode === 'demo' && (

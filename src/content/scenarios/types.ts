@@ -70,6 +70,8 @@ export interface ScenarioContent {
   title: string
   image: string
   summary: string
+  /** One short sentence on what the scenario does, for cards; falls back to `summary`. */
+  shortSummary?: string
   story: ScenarioChapter[]
   mapFeatures: string[]
   comparisonNote?: string

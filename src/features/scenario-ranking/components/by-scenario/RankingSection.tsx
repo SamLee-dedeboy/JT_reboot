@@ -10,6 +10,7 @@ export default function RankingSection({
   introduction,
   background,
   singleLineTitle = false,
+  titleComponent = 'h2',
   children,
 }: {
   sectionId: string
@@ -18,6 +19,8 @@ export default function RankingSection({
   introduction?: string
   background: 'base.700' | 'base.800'
   singleLineTitle?: boolean
+  /** 'h1' where the section opens a page that has no banner. */
+  titleComponent?: 'h1' | 'h2'
   children: ReactNode
 }) {
   return (
@@ -45,6 +48,7 @@ export default function RankingSection({
             <Typography
               id={`${sectionId}-title`}
               variant="h2"
+              component={titleComponent}
               sx={{ whiteSpace: { md: singleLineTitle ? 'nowrap' : 'normal' } }}
             >
               {title}

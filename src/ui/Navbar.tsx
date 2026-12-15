@@ -156,6 +156,32 @@ function ExternalMark() {
   )
 }
 
+// A group's eyebrow, led by its number and a dot where the groups are steps.
+function GroupLabel({
+  label,
+  step,
+  component = 'p',
+}: {
+  label: string
+  step?: number
+  component?: 'p' | 'span'
+}) {
+  return (
+    <Typography
+      variant="eyebrow"
+      component={component}
+      sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}
+    >
+      {step !== undefined && (
+        <Typography variant="stepNumber" component="span">
+          {step} ·
+        </Typography>
+      )}
+      <span>{label}</span>
+    </Typography>
+  )
+}
+
 function DesktopNavbar() {
   const [desktopAnchorEl, setDesktopAnchorEl] = useState<HTMLElement | null>(null)
   const [desktopMenuIndex, setDesktopMenuIndex] = useState<number | null>(null)
@@ -180,7 +206,7 @@ function DesktopNavbar() {
   const nestedMarkerSx = styles.nestedMarker
 
   // Menu items stay direct children of the menu list so arrow keys reach every link.
-  const groupedMenuEntries = (groups: DropdownGroup[]) =>
+  const groupedMenuEntries = (groups: DropdownGroup[], numbered = false) =>
     groups.flatMap((group, groupIndex) =>
       group.featured
         ? group.items.map((entry) => (
@@ -191,9 +217,11 @@ function DesktopNavbar() {
               onClick={handleDesktopMenuClose}
               sx={featuredItemSx}
             >
-              <Typography variant="eyebrow" component="span">
-                {group.label}
-              </Typography>
+              <GroupLabel
+                label={group.label}
+                step={numbered ? groupIndex + 1 : undefined}
+                component="span"
+              />
               <Box
                 component="span"
                 sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
@@ -212,9 +240,7 @@ function DesktopNavbar() {
           ))
         : [
             <Box key={`group:${group.label}`} sx={styles.groupHead(groupIndex)}>
-              <Typography variant="eyebrow" component="p">
-                {group.label}
-              </Typography>
+              <GroupLabel label={group.label} step={numbered ? groupIndex + 1 : undefined} />
             </Box>,
             ...group.items.flatMap((entry) => [
               <MenuItem
@@ -374,6 +400,9 @@ function DesktopNavbar() {
               '&::before': styles.caret('calc(50% - 6px)'),
               '& .MuiList-root': {
                 padding: theme.jtSpacing.component.sm,
+                // On a short window the list scrolls inside the panel.
+                maxHeight: theme.navigation.belowBar(`100dvh - ${theme.spacing(3)}`).md,
+                overflowY: 'auto',
               },
             },
           },
@@ -465,7 +494,8 @@ function DesktopNavbar() {
             </MenuItem>
           ),
         )}
-        {activeDesktopMenu?.groups && groupedMenuEntries(activeDesktopMenu.groups)}
+        {activeDesktopMenu?.groups &&
+          groupedMenuEntries(activeDesktopMenu.groups, activeDesktopMenu.numberedGroups)}
       </Menu>
     </>
   )
@@ -589,9 +619,11 @@ function MobileNavbar() {
               onClick={closeMobileMenu}
               sx={styles.featured}
             >
-              <Typography variant="eyebrow" component="span">
-                {group.label}
-              </Typography>
+              <GroupLabel
+                label={group.label}
+                step={item.numberedGroups ? groupIndex + 1 : undefined}
+                component="span"
+              />
               <Box
                 component="span"
                 sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
@@ -610,9 +642,10 @@ function MobileNavbar() {
           ))
         : [
             <Box key={`group:${group.label}`} sx={styles.groupHead(groupIndex)}>
-              <Typography variant="eyebrow" component="p">
-                {group.label}
-              </Typography>
+              <GroupLabel
+                label={group.label}
+                step={item.numberedGroups ? groupIndex + 1 : undefined}
+              />
             </Box>,
             ...group.items.flatMap((entry) => [
               mobileEntry(entry, false),
