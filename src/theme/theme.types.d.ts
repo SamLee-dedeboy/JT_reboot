@@ -35,6 +35,7 @@ declare module '@mui/material/styles' {
     navigationSubLabel: CSSProperties
     sectionBarLabel: CSSProperties
     navigationShortcut: CSSProperties
+    stepNumber: CSSProperties
     captionProse: CSSProperties
     photoPanelText: CSSProperties
     controlValueSelected: CSSProperties
@@ -154,6 +155,7 @@ declare module '@mui/material/Typography' {
     navigationSubLabel: true
     sectionBarLabel: true
     navigationShortcut: true
+    stepNumber: true
     captionProse: true
     photoPanelText: true
     controlValueSelected: true

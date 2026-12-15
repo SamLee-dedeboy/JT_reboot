@@ -8,6 +8,7 @@ export const aTunnel: ScenarioContent = {
   image: '/images/scenarios/web/a-tunnel.webp',
   summary:
     'Some Sacramento River water is diverted in the northern Delta and carried beneath the Delta to Bethany Reservoir through a more direct, protected route.',
+  shortSummary: 'Diverting some Sacramento River water through a tunnel beneath the Delta.',
   story: [
     {
       role: 'motivation',

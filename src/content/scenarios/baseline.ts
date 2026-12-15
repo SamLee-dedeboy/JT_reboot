@@ -8,6 +8,7 @@ export const baseline: ScenarioContent = {
   image: '/images/scenarios/web/business-as-usual.webp',
   summary:
     'If current conditions and familiar water-management responses continue, how will the Delta change—and who will feel those changes first?',
+  shortSummary: 'Continuing today’s water management, with emergency measures during drought.',
   story: [
     {
       title: 'Following the current path',

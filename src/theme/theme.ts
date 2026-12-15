@@ -98,7 +98,7 @@ export const navigation = {
   panelBorder: `1px solid ${palette.translucent.primaryGreen}`,
   panelRadius: '8px',
   /** A grouped dropdown (headed sections, captions, nested shortcuts) needs a wider panel. */
-  groupedPanelWidth: { min: 400, max: 440 },
+  groupedPanelWidth: { min: 400, max: 500 },
   dropdownShadow: `0 20px 48px ${palette.translucent.cardShadow}`,
   /** The mobile menu's layer: just under the navbar, which the theme pins at 99 (MuiAppBar). */
   mobileMenuZIndex: 98,
@@ -286,8 +286,8 @@ export const ranking = {
     /** The jar's controls beside it, when the panel spans the top: kept to a readable width. */
     controlsMaxWidth: 440,
     /** The story photo across the top of a ballot card. */
-    imageHeight: 120,
-    /** A summary is cut to this many lines so the tanks across a row line up. */
+    imageRatio: '4 / 3',
+    /** Lines of room every summary keeps, so the story links across a row line up. */
     summaryLines: 3,
     jar: { width: 180, height: 220, radius: '24px 24px 36px 36px' },
     neck: { width: 96, height: 20, radius: '6px 6px 0 0' },

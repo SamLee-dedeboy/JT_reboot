@@ -8,6 +8,8 @@ export const newGreenWatershed: ScenarioContent = {
   image: '/images/scenarios/web/new-green-watershed.webp',
   summary:
     'The Delta and its watershed are restored as one connected system, allowing land and ecosystems to help manage water salinity, flooding, and climate risk.',
+  shortSummary:
+    'Restoring wetlands across the Delta, and forests and meadows in its upstream watershed.',
   story: [
     {
       role: 'motivation',

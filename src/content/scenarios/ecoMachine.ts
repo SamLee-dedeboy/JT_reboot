@@ -8,6 +8,8 @@ export const ecoMachine: ScenarioContent = {
   image: '/images/scenarios/web/eco-machine-2.webp',
   summary:
     'Implementing tidal wetland restoration where it can reduce salinity intrusion, while also creating ecological, eco-cultural, recreational and community benefits.',
+  shortSummary:
+    'Restoring tidal wetlands at Suisun Marsh and Franks Tract to help manage salinity.',
   story: [
     {
       role: 'motivation',
