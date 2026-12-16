@@ -1,13 +1,13 @@
-// The circles on the vote map for a zoom: regions when the whole state is in view, then towns
-// with their close neighbors added in, then towns on their own.
+// The circles on the vote map for a zoom: regions when the whole state is in view, then
+// nearby zipcodes added together, down to a circle per zipcode.
 import { VOTE_REGIONS_BELOW, VOTE_ZOOM_SPAN } from '@/map/cameras'
-import type { MapBounds } from '@/map/cameras'
-import { clusterPlaces, tallyByTown } from '../../model/placeClusters'
-import type { TownTally } from '../../model/placeClusters'
+import { clusterPlaces } from '../../model/placeClusters'
+import type { LocatedTally } from '../../model/placeClusters'
 import { REGIONS, regionOf, tallyByRegion } from '../../model/voteRegions'
-import { MIN_PLACE_VOTES } from '../../model/votes'
+import type { MapBounds } from '@/map/cameras'
 import type { ZipcodeTally } from '../../model/votes'
 import type { ZipcodePlace } from '../../model/zipcodePlaces'
+import { peopleLabel } from './voteDisplay'
 import type { VotePlace } from './voteDisplay'
 
 type Found = Record<string, ZipcodePlace>
@@ -17,18 +17,24 @@ const TOWNS_NAMED = 5
 
 const andList = new Intl.ListFormat('en', { type: 'conjunction' })
 
-const peopleLabel = (count: number) => `${count.toLocaleString()} people`
-
 /** "31 people from Los Angeles, Pacoima, and 3 more places" */
 function townsDetail(count: number, towns: readonly string[]) {
-  if (towns.length === 0) return peopleLabel(count)
   const more = towns.length - TOWNS_NAMED
   const list = towns.slice(0, TOWNS_NAMED)
   if (more > 0) list.push(`${more} more ${more === 1 ? 'place' : 'places'}`)
   return `${peopleLabel(count)} from ${andList.format(list)}`
 }
 
-const namesIn = (towns: readonly TownTally[]) => towns.map(({ place }) => place.name)
+const townsIn = (located: readonly LocatedTally[]) => [
+  ...new Set(located.map(({ place }) => place.name)),
+]
+
+/** Zipcodes the geocoder found, with where they are. */
+const locate = (zipcodes: readonly ZipcodeTally[], found: Found): LocatedTally[] =>
+  zipcodes.flatMap((item) => {
+    const place = found[item.zipcode]
+    return place ? [{ ...item, place }] : []
+  })
 
 /** A range around its own middle, no narrower or wider than a zoomed-in view should be. */
 function span(values: readonly number[], { min, max }: { min: number; max: number }) {
@@ -39,67 +45,80 @@ function span(values: readonly number[], { min, max }: { min: number; max: numbe
   return [middle - half, middle + half] as const
 }
 
-/** The view that splits a circle into its places, or null when it has none to show. */
-function breakdownBounds(towns: readonly TownTally[]): MapBounds | null {
-  if (towns.length < 2 || !towns.some(({ tally }) => tally.count >= MIN_PLACE_VOTES)) {
-    return null
-  }
+/** The view that splits a circle into what it holds, or null when it is down to one zipcode. */
+function breakdownOf(located: readonly LocatedTally[]): VotePlace['breakdown'] {
+  if (located.length < 2) return null
   const [west, east] = span(
-    towns.map(({ place }) => place.longitude),
+    located.map(({ place }) => place.longitude),
     VOTE_ZOOM_SPAN.longitude,
   )
   const [south, north] = span(
-    towns.map(({ place }) => place.latitude),
+    located.map(({ place }) => place.latitude),
     VOTE_ZOOM_SPAN.latitude,
   )
-  return [
-    [west, south],
-    [east, north],
-  ]
+  return {
+    into: townsIn(located).length > 1 ? 'places' : 'zipcodes',
+    bounds: [
+      [west, south],
+      [east, north],
+    ],
+  }
 }
 
 function regionPlaces(zipcodes: readonly ZipcodeTally[], found: Found): VotePlace[] {
-  return tallyByRegion(zipcodes)
-    .filter(({ tally }) => tally.count >= MIN_PLACE_VOTES)
-    .map(({ region, zipcodes: inside, tally }) => {
-      const towns = tallyByTown(
-        zipcodes.filter(({ zipcode }) => inside.includes(zipcode)),
-        found,
-      )
-      return {
-        ...REGIONS[region],
-        id: region,
-        detail: townsDetail(tally.count, namesIn(towns)),
-        zipcodes: inside,
-        breakdown: breakdownBounds(towns),
-        tally,
-      }
-    })
+  return tallyByRegion(zipcodes).map(({ region, zipcodes: inside, tally }) => {
+    const located = locate(
+      zipcodes.filter(({ zipcode }) => inside.includes(zipcode)),
+      found,
+    )
+    const towns = townsIn(located)
+    return {
+      ...REGIONS[region],
+      id: region,
+      detail: towns.length > 0 ? townsDetail(tally.count, towns) : peopleLabel(tally.count),
+      zipcodes: inside,
+      breakdown: breakdownOf(located),
+      tally,
+    }
+  })
 }
 
-function townPlaces(
+function zipcodePlaces(
   zipcodes: readonly ZipcodeTally[],
   found: Found,
   zoom: number,
   reach: number,
 ): VotePlace[] {
   const inState = zipcodes.filter(({ zipcode }) => regionOf(zipcode) !== null)
-  return clusterPlaces(tallyByTown(inState, found), zoom, reach)
-    .filter(({ tally }) => tally.count >= MIN_PLACE_VOTES)
-    .map(({ members, tally }) => {
-      const [{ place }] = members
-      const area = members.length > 1
-      return {
-        ...place,
-        id: place.name,
-        name: area ? `${place.name} area` : place.name,
-        inSentence: area ? `the ${place.name} area` : place.name,
-        detail: townsDetail(tally.count, area ? namesIn(members) : []),
-        zipcodes: members.flatMap((town) => town.zipcodes),
-        breakdown: breakdownBounds(members),
-        tally,
-      }
-    })
+  const clusters = clusterPlaces(locate(inState, found), zoom, reach)
+  const circlesNamed = new Map<string, number>()
+  for (const { members } of clusters) {
+    const { name } = members[0].place
+    circlesNamed.set(name, (circlesNamed.get(name) ?? 0) + 1)
+  }
+  return clusters.map(({ members, tally }) => {
+    const [{ zipcode, place }] = members
+    const towns = townsIn(members)
+    // Only a town split into several circles needs its zipcodes, to tell them apart.
+    const split = (circlesNamed.get(place.name) ?? 0) > 1
+    const base = split ? `${place.name} ${zipcode}` : place.name
+    const area = towns.length > 1 || (split && members.length > 1)
+    return {
+      ...place,
+      id: zipcode,
+      name: area ? `${base} area` : base,
+      inSentence: area ? `the ${base} area` : base,
+      detail:
+        towns.length > 1
+          ? townsDetail(tally.count, towns)
+          : members.length > 1
+            ? `${peopleLabel(tally.count)} from ${members.length} zipcodes`
+            : peopleLabel(tally.count),
+      zipcodes: members.map((member) => member.zipcode),
+      breakdown: breakdownOf(members),
+      tally,
+    }
+  })
 }
 
 /** What a circle stands for at a zoom. */
@@ -116,7 +135,7 @@ export const placesAt = (
 ) =>
   placeUnit(zoom) === 'region'
     ? regionPlaces(zipcodes, found)
-    : townPlaces(zipcodes, found, zoom, reach)
+    : zipcodePlaces(zipcodes, found, zoom, reach)
 
 export const within = (
   [[west, south], [east, north]]: MapBounds,

@@ -220,8 +220,8 @@ export const VOTE_REGIONS_BELOW = 6
 export const VOTE_ZOOM_SPAN = {
   /** Room around the outermost places, so their circles are whole. */
   margin: 1.25,
-  longitude: { min: 0.15, max: 2 },
-  latitude: { min: 0.15, max: 2.4 },
+  longitude: { min: 0.04, max: 2 },
+  latitude: { min: 0.04, max: 2.4 },
 }
 
 /* ---------------------------------------------------------------------------------- */

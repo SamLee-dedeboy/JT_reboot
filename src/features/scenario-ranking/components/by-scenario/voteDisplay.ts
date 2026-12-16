@@ -26,6 +26,9 @@ export const RESULTS_MAP_ID = 'vote-places'
 export const partsLabel = (parts: number) =>
   `${parts.toLocaleString()} ${parts === 1 ? 'part' : 'parts'}`
 
+export const peopleLabel = (count: number) =>
+  `${count.toLocaleString()} ${count === 1 ? 'person' : 'people'}`
+
 /** Everyone's water in a scenario, in parts: each jar holds VOTE_POINTS of them. */
 export const everyonesParts = (tally: VoteTally, key: VoteKey) =>
   Math.round(tally.totals[key] * VOTE_POINTS)
@@ -43,7 +46,7 @@ const andList = new Intl.ListFormat('en', { type: 'conjunction' })
 export const namesOf = (keys: readonly VoteKey[]) =>
   andList.format(keys.map((key) => SCENARIO_NAME[key]))
 
-/** A circle on the vote map: a town, or several added up as an area or a region. */
+/** A circle on the vote map: a zipcode, or several added up as a town, an area or a region. */
 export interface VotePlace {
   id: string
   name: string
@@ -52,8 +55,8 @@ export interface VotePlace {
   /** Who voted there, in words. */
   detail: string
   zipcodes: string[]
-  /** The view that splits it into the places inside it, if it holds any. */
-  breakdown: MapBounds | null
+  /** The view that splits it into what it holds; null for a single zipcode. */
+  breakdown: { into: 'places' | 'zipcodes'; bounds: MapBounds } | null
   longitude: number
   latitude: number
   tally: VoteTally

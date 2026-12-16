@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clusterPlaces, tallyByTown, zoomStep } from './placeClusters'
+import { clusterPlaces, zoomStep } from './placeClusters'
 import { addVote, emptyTally } from './votes'
 import type { VoteShares } from './votes'
 
@@ -11,52 +11,39 @@ const votes = (count: number) =>
     emptyTally(),
   )
 
-const town = (name: string, count: number, longitude: number, latitude: number) => ({
-  place: { name, longitude, latitude },
-  zipcodes: [name],
+const located = (zipcode: string, count: number, longitude: number, latitude: number) => ({
+  zipcode,
+  place: { name: zipcode, longitude, latitude },
   tally: votes(count),
 })
 
 const PLACES = [
-  town('Long Beach', 4, -118.19, 33.77),
-  town('Los Angeles', 9, -118.24, 34.06),
-  town('Pacoima', 6, -118.42, 34.26),
-  town('Sacramento', 9, -121.49, 38.58),
+  located('90802', 4, -118.19, 33.77),
+  located('90012', 9, -118.24, 34.06),
+  located('91331', 6, -118.42, 34.26),
+  located('95616', 7, -121.8, 38.55),
+  located('95618', 1, -121.72, 38.54),
 ]
 
 const groups = (zoom: number) =>
-  clusterPlaces(PLACES, zoom, 34).map(({ members }) => members.map(({ place }) => place.name))
-
-describe('tallyByTown', () => {
-  it('adds a town’s zipcodes together and leaves out those not found', () => {
-    const place = { name: 'Davis', longitude: -121.7, latitude: 38.5 }
-    const towns = tallyByTown(
-      [
-        { zipcode: '95618', tally: votes(1) },
-        { zipcode: '95616', tally: votes(7) },
-        { zipcode: '00000', tally: votes(3) },
-      ],
-      { '95616': place, '95618': { ...place, longitude: -121.6 } },
-    )
-    expect(towns).toHaveLength(1)
-    expect(towns[0]).toMatchObject({ place, zipcodes: ['95616', '95618'] })
-    expect(towns[0].tally.count).toBe(8)
-  })
-})
+  clusterPlaces(PLACES, zoom, 34).map(({ members }) => members.map(({ zipcode }) => zipcode))
 
 describe('clusterPlaces', () => {
   it('adds neighbors together when zoomed out, around the one with the most votes', () => {
-    expect(groups(6)).toEqual([['Los Angeles', 'Pacoima', 'Long Beach'], ['Sacramento']])
+    expect(groups(6)).toEqual([
+      ['90012', '91331', '90802'],
+      ['95616', '95618'],
+    ])
   })
 
-  it('splits them as the map zooms in', () => {
-    expect(groups(9)).toHaveLength(PLACES.length)
+  it('splits them down to single zipcodes as the map zooms in, even those with one vote', () => {
+    expect(groups(10)).toHaveLength(PLACES.length)
   })
 
   it('keeps every vote at every zoom', () => {
     for (const zoom of [4, 6, 7.5, 12]) {
       const total = clusterPlaces(PLACES, zoom, 34).reduce((sum, { tally }) => sum + tally.count, 0)
-      expect(total).toBe(28)
+      expect(total).toBe(27)
     }
   })
 })

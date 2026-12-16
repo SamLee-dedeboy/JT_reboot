@@ -110,14 +110,16 @@ it. The vote it came with still counts.
 
 After voting, the map shows votes by place, grouped by how far it is zoomed in
 (`by-scenario/votePlaces.ts`): regions below zoom 6 (`VOTE_REGIONS_BELOW` in `src/map/cameras.ts`),
-then towns. Towns whose circles would touch are one circle, named for the town with the most votes
-("Los Angeles area"), and split as the map zooms in. A circle needs at least `MIN_PLACE_VOTES` (3)
-votes, so one person's vote is not put on the map. The Delta and Statewide buttons only move the
+then zipcodes. Zipcodes whose circles would touch are one circle, named for the one with the most
+votes ("Los Angeles area"), and split as the map zooms in, down to a circle per zipcode. There is no
+minimum: one vote is enough for a circle, as the form says zipcodes are public. The Delta and
+Statewide buttons only move the
 map. Which zipcodes are in which region is in `model/voteRegions.ts`; those outside California are
-left off, and the page never prints a zipcode. The list covers the places in view. Pick a future to
+left off. A circle's name has its zipcode only when its town has several circles. The list covers the places in view. Pick a future to
 see where it is favored, or a place to see what it favors. Places are ranked by the number of parts
 they gave (10 per person). With a future picked, green marks the places it won; with a place
-picked, green marks the future with the most water overall, as in the tanks. Only the six tanks show percentages; everything else is in parts. Zipcodes are placed and named by Mapbox's geocoder. Each
+picked, green marks the future with the most water overall, as in the tanks. Only the six tanks show
+percentages; everything else is in parts. Zipcodes are placed and named by Mapbox's geocoder. Each
 visitor's results read every vote that has a zipcode (up to 2,000) and the newest comments (up
 to 200); Firestore's free plan allows 50,000 reads a day.
 
@@ -126,13 +128,13 @@ to 200); Firestore's free plan allows 50,000 reads a day.
 | `components/by-scenario/VoteSection.tsx`       | The ballot, and the visitor's own split after voting                 |
 | `components/by-scenario/VoteDetailsFields.tsx` | The optional zipcode and comment                                     |
 | `components/by-scenario/VoteResults.tsx`       | After voting: the six tanks over the map, and the comments           |
-| `components/by-scenario/VotePlacesMap.tsx`     | The map: a circle per town, area or region                           |
+| `components/by-scenario/VotePlacesMap.tsx`     | The map: a circle per zipcode, area or region                        |
 | `components/by-scenario/VotePlacesList.tsx`    | The ranked list over the map                                         |
 | `model/votes.ts`                               | The vote's shape, the points budget, validation and tallying         |
 | `model/voteBackend.ts`                         | Firestore: submitting, the live tally, and the zipcodes and comments |
 | `model/demoVotes.ts`                           | Made-up votes and comments for the demo backend                      |
 | `components/by-scenario/votePlaces.ts`         | The circles for a zoom: their names, votes and what is inside        |
-| `model/placeClusters.ts`                       | Zipcodes into towns, and nearby towns into one circle                |
+| `model/placeClusters.ts`                       | Nearby zipcodes into one circle                                      |
 | `model/voteRegions.ts`                         | The statewide regions and the zipcodes in each                       |
 | `model/zipcodePlaces.ts`                       | Where a zipcode is, from Mapbox                                      |
 | `model/placeLabels.ts`                         | Which side of its circle each map label goes                         |

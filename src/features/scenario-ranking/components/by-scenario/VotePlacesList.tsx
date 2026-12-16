@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { jtSpacing, ranking } from '@/theme'
 import { focusRing } from '@/ui/focusRing'
 import type { MapBounds } from '@/map/cameras'
-import { MIN_PLACE_VOTES } from '../../model/votes'
 import type { VoteKey } from '../../model/votes'
 import PartsRow from './PartsRow'
 import { BALLOT, SCENARIO_NAME, everyonesParts, favoritesOf } from './voteDisplay'
@@ -138,10 +137,10 @@ export default function VotePlacesList({
           <Button
             variant="outlined"
             color="inherit"
-            onClick={() => onZoom(breakdown)}
+            onClick={() => onZoom(breakdown.bounds)}
             sx={{ alignSelf: 'flex-start', borderColor: 'border.strong' }}
           >
-            Zoom in to its places
+            Zoom in to its {breakdown.into}
           </Button>
         )}
       </Stack>
@@ -160,7 +159,7 @@ export default function VotePlacesList({
         <Title>{SCENARIO_NAME[scenario]}</Title>
         <Typography variant="captionSmall" component="p" sx={{ mt: 0.5 }}>
           {places.length === 0
-            ? `No place in view has ${MIN_PLACE_VOTES} or more votes yet. Move the map or zoom out.`
+            ? 'No votes from this part of the map yet. Move the map or zoom out.'
             : `It got the most water in ${won || 'none'} of ${
                 places.length === 1 ? `this 1 ${unit}` : `these ${places.length} ${unit}s`
               }.`}
