@@ -42,6 +42,7 @@ declare module '@mui/material/styles' {
     chipLabel: CSSProperties
     chipQualifier: CSSProperties
     mapLabelStrong: CSSProperties
+    mapCount: CSSProperties
     factDate: CSSProperties
     citationMark: CSSProperties
     statNumberCompact: CSSProperties
@@ -162,6 +163,7 @@ declare module '@mui/material/Typography' {
     chipLabel: true
     chipQualifier: true
     mapLabelStrong: true
+    mapCount: true
     factDate: true
     citationMark: true
     statNumberCompact: true

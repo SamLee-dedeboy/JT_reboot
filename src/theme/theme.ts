@@ -257,9 +257,9 @@ export const ranking = {
     topThree: `2.25rem minmax(0, 1fr) 2.5rem 2rem`,
   },
   /**
-   * The public vote: a jar of fresh water (ten parts) poured into one tank per scenario. Teal
-   * is only ever water: every water and glass color is the salinity teal; controls stay in
-   * the brand green. Sizes are px.
+   * The public vote: a jar of fresh water (ten parts) poured into one tank per scenario. Water
+   * and glass are the salinity teal; controls are the brand green. In the results, green water
+   * is the most: the leading future, and the places it won on the map. Sizes are px.
    */
   vote: {
     /**
@@ -305,6 +305,51 @@ export const ranking = {
     /** The results key's water swatch and dashed-line sample. */
     legend: { swatchWidth: 18, swatchHeight: 12, lineWidth: 22 },
     stepButton: { height: 44 },
+    /** The comment box opens at this many lines; the zipcode field is as wide as it needs. */
+    details: { commentRows: 3, zipcodeWidth: 130 },
+    /**
+     * After voting: the six tanks in a row over a full-width map. The visitor's vote and the
+     * comments share the column beside them from lg, the comments taking the height left over.
+     */
+    results: {
+      areas: {
+        xs: '"summary" "results" "comments"',
+        lg: '"summary results" "comments results"',
+      },
+      rows: { lg: 'auto minmax(320px, 1fr)' },
+      tileColumns: {
+        xs: 'repeat(2, minmax(0, 1fr))',
+        sm: 'repeat(3, minmax(0, 1fr))',
+        md: 'repeat(6, minmax(0, 1fr))',
+      },
+      tankHeight: 64,
+      /** Wide enough for the picked tile's outline to show beside the green one. */
+      tileBorder: 2,
+    },
+    places: {
+      mapHeight: { xs: 420, sm: 520, lg: 600, xl: 640 },
+      /**
+       * A place's circle: its width, from few voters to the most, and the icon over its count.
+       * Circles whose middles would be closer than `merge` are drawn as one.
+       */
+      circle: {
+        wide: { min: 44, max: 64, icon: 15, gap: 4, merge: 42 },
+        phone: { min: 36, max: 42, icon: 12, gap: 2, merge: 32 },
+      },
+      /** The circle and the icon in the key under the map. */
+      keyCircle: 16,
+      /**
+       * The list: over the map's left side on windows this wide, ending above Mapbox's logo;
+       * under the map below that, in two columns where they fit.
+       */
+      list: { overFrom: 1400, inset: 16, width: 336, logoClearance: 32, twoColumnsFrom: 560 },
+      /** Labels keep off the zoom buttons. */
+      zoomButtons: { width: 52, height: 80 },
+      /** A label's distance from its circle, its padding, and the room per line and character. */
+      label: { gap: 8, paddingX: 12, paddingY: 8, line: 18, character: 7.5 },
+      /** Comments shown before "Show all" below lg; from lg the whole list scrolls. */
+      commentsFirst: 5,
+    },
     motion: { drainSeconds: 0.45, riseSeconds: 0.6 },
   },
 } as const

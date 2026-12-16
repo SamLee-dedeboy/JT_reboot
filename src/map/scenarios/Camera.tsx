@@ -6,11 +6,14 @@ export default function Camera({
   bounds,
   topClearance = 16,
   padding = 16,
+  leftClearance = 0,
 }: {
   bounds: MapBounds
   topClearance?: number
   /** Space kept free on the other three sides. */
   padding?: number
+  /** Space a panel over the map's left side takes up. */
+  leftClearance?: number
 }) {
   const { current: map } = useMap()
 
@@ -24,11 +27,11 @@ export default function Camera({
     const top = Math.min(Math.max(topClearance, padding), map.getContainer().clientHeight * 0.3)
 
     map.fitBounds(bounds, {
-      padding: { top, right: padding, bottom: padding, left: padding },
+      padding: { top, right: padding, bottom: padding, left: Math.max(leftClearance, padding) },
       duration,
       essential: false,
     })
-  }, [bounds, map, padding, topClearance])
+  }, [bounds, leftClearance, map, padding, topClearance])
 
   return null
 }

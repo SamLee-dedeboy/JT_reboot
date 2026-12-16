@@ -15,6 +15,7 @@ import WavesRoundedIcon from '@mui/icons-material/WavesRounded'
 import WbSunnyRoundedIcon from '@mui/icons-material/WbSunnyRounded'
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined'
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
+import PersonRoundedIcon from '@mui/icons-material/PersonRounded'
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined'
 
 export type IconName =
@@ -29,6 +30,7 @@ export type IconName =
   | 'waves'
   | 'compass'
   | 'users'
+  | 'person'
   | 'layers'
 
 interface IconProps {
@@ -51,6 +53,7 @@ const icons: Record<IconName, SvgIconComponent> = {
   waves: WavesRoundedIcon,
   compass: ExploreOutlinedIcon,
   users: GroupsOutlinedIcon,
+  person: PersonRoundedIcon,
   layers: LayersOutlinedIcon,
 }
 
