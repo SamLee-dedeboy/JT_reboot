@@ -97,18 +97,50 @@ widths are theme tokens under `ranking` in `src/theme/theme.ts`; text styles are
 ## Public vote (By scenario, last section)
 
 Visitors split 10 points among the six scenarios; each vote is stored as the scenarios' shares
-(summing to 1) plus the server's timestamp, and everyone's totals update live. There is no
-server of our own: the page writes to and listens on a Firestore collection (`scenarioVotes`).
+(summing to 1) plus the server's timestamp, and everyone's totals update live. A visitor may add
+a zipcode and a comment. There is no server of our own: the page writes to and reads from two
+Firestore collections.
 
-| File                                     | What is in it                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------- |
-| `components/by-scenario/VoteSection.tsx` | The ballot, the visitor's own split after voting, and the live results |
-| `model/votes.ts`                         | The vote's shape, the points budget, validation and tallying           |
-| `model/voteBackend.ts`                   | Firestore: submitting, and the live tally (aggregate + listener)       |
-| `/firestore.rules`                       | Server-side check: exact keys, shares 0–1 summing to 1, no edits       |
+- `scenarioVotes`: the votes, each with its zipcode if one was given. Anyone can read them.
+- `scenarioVoteComments`: the comments, each under its vote's id with a copy of that vote. Anyone
+  can read them, and they show on the page as soon as they are sent.
+
+**Taking a comment down:** in the Firebase console, open Firestore > `scenarioVoteComments` and delete
+it. The vote it came with still counts.
+
+After voting, the map shows votes by place, grouped by how far it is zoomed in
+(`by-scenario/votePlaces.ts`): regions below zoom 6 (`VOTE_REGIONS_BELOW` in `src/map/cameras.ts`),
+then towns. Towns whose circles would touch are one circle, named for the town with the most votes
+("Los Angeles area"), and split as the map zooms in. A circle needs at least `MIN_PLACE_VOTES` (3)
+votes, so one person's vote is not put on the map. The Delta and Statewide buttons only move the
+map. Which zipcodes are in which region is in `model/voteRegions.ts`; those outside California are
+left off, and the page never prints a zipcode. The list covers the places in view. Pick a future to
+see where it is favored, or a place to see what it favors. Places are ranked by the number of parts
+they gave (10 per person). With a future picked, green marks the places it won; with a place
+picked, green marks the future with the most water overall, as in the tanks. Only the six tanks show percentages; everything else is in parts. Zipcodes are placed and named by Mapbox's geocoder. Each
+visitor's results read every vote that has a zipcode (up to 2,000) and the newest comments (up
+to 200); Firestore's free plan allows 50,000 reads a day.
+
+| File                                           | What is in it                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| `components/by-scenario/VoteSection.tsx`       | The ballot, and the visitor's own split after voting                 |
+| `components/by-scenario/VoteDetailsFields.tsx` | The optional zipcode and comment                                     |
+| `components/by-scenario/VoteResults.tsx`       | After voting: the six tanks over the map, and the comments           |
+| `components/by-scenario/VotePlacesMap.tsx`     | The map: a circle per town, area or region                           |
+| `components/by-scenario/VotePlacesList.tsx`    | The ranked list over the map                                         |
+| `model/votes.ts`                               | The vote's shape, the points budget, validation and tallying         |
+| `model/voteBackend.ts`                         | Firestore: submitting, the live tally, and the zipcodes and comments |
+| `model/demoVotes.ts`                           | Made-up votes and comments for the demo backend                      |
+| `components/by-scenario/votePlaces.ts`         | The circles for a zoom: their names, votes and what is inside        |
+| `model/placeClusters.ts`                       | Zipcodes into towns, and nearby towns into one circle                |
+| `model/voteRegions.ts`                         | The statewide regions and the zipcodes in each                       |
+| `model/zipcodePlaces.ts`                       | Where a zipcode is, from Mapbox                                      |
+| `model/placeLabels.ts`                         | Which side of its circle each map label goes                         |
+| `/firestore.rules`                             | Server-side checks: exact keys, valid shares, no edits               |
 
 Setup: create a Firebase project with Firestore, register a web app, and set
 `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID` in `.env` (and in
 the build that deploys the site). Publish the rules with `firebase deploy --only firestore:rules`
-or paste them into the console. Without the variables, `npm run dev` runs a demo that keeps votes
-in the tab, and a production build hides the section.
+or paste them into the console; publish a change to the rules before deploying the site that needs
+it, or votes with the new fields are refused. Without the variables, `npm run dev` runs a demo with sample results that
+keeps your vote in the tab, and a production build hides the section.

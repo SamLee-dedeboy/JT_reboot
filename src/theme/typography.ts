@@ -245,6 +245,8 @@ export const typography = {
     fontWeight: 700,
     lineHeight: 1.2,
   },
+  // The head count inside a circle on the vote map.
+  mapCount: { fontFamily: fontBody, fontSize: '0.94rem', fontWeight: 700, lineHeight: 1 },
   // A lighter qualifier after a TagChip's bold label ("Salmon · juvenile").
   chipQualifier: {
     fontFamily: fontBody,

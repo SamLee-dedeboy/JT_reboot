@@ -189,6 +189,42 @@ export const MODELING_CAMERAS = {
 }
 
 /* ---------------------------------------------------------------------------------- */
+/* Scenario vote (/scenarios/ranking/vote)                                             */
+/* ---------------------------------------------------------------------------------- */
+
+/** Where votes came from. The map opens on the Delta, and can show the whole state. */
+export const VOTE_PLACES_BOUNDS = {
+  /** The Bay to Modesto, and San Jose to Sacramento. */
+  delta: [
+    [-122.55, 37.22],
+    [-120.85, 38.72],
+  ],
+  statewide: [
+    [-124.4, 32.5],
+    [-114.1, 42],
+  ],
+  /** Closer, for a phone: only the parts of the state with circles on them. */
+  statewidePhone: [
+    [-124, 32.8],
+    [-116.6, 41.6],
+  ],
+} satisfies Record<string, MapBounds>
+
+/** Below this zoom the vote map shows regions; from it, the places in them. */
+export const VOTE_REGIONS_BELOW = 6
+
+/**
+ * Zooming in to a region or an area frames its places, in degrees: wide enough to show where
+ * they are, and narrow enough that even a phone's map lands past VOTE_REGIONS_BELOW.
+ */
+export const VOTE_ZOOM_SPAN = {
+  /** Room around the outermost places, so their circles are whole. */
+  margin: 1.25,
+  longitude: { min: 0.15, max: 2 },
+  latitude: { min: 0.15, max: 2.4 },
+}
+
+/* ---------------------------------------------------------------------------------- */
 /* Scenario Explorer (/explore)                                                        */
 /* ---------------------------------------------------------------------------------- */
 

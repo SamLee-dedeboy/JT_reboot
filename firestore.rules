@@ -1,27 +1,62 @@
 rules_version = '2';
 
 // The public scenario vote (src/features/scenario-ranking/model/votes.ts).
-// Anyone may read the votes and add one; nobody may change or delete one.
-// A vote is the six scenario shares, each 0–1 and summing to 1, plus the server's time.
-// Keep the key list in step with VOTE_KEYS (votes.test.ts checks).
+// Anyone may read the votes and comments and add one; nobody may change or delete one. To take a
+// comment down, delete it in the Firebase console.
+// A vote is the six scenario shares, each 0–1 and summing to 1, the server's time and, if the
+// visitor gave one, a zipcode. A comment repeats the vote it came with, under the same id.
+// Keep the key lists in step with VOTE_KEYS, and the length with COMMENT_MAX (votes.test.ts checks).
 service cloud.firestore {
   match /databases/{database}/documents {
     function isShare(value) {
       return (value is int || value is float) && value >= 0 && value <= 1;
     }
 
-    function isValidVote(vote) {
-      return vote.keys().hasOnly(['timestamp', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
-        && vote.keys().hasAll(['timestamp', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
-        && vote.timestamp == request.time
-        && isShare(vote.ngw) && isShare(vote.em) && isShare(vote.bf)
+    function hasValidShares(vote) {
+      return isShare(vote.ngw) && isShare(vote.em) && isShare(vote.bf)
         && isShare(vote.cor) && isShare(vote.tunnel) && isShare(vote.bau)
         && math.abs(vote.ngw + vote.em + vote.bf + vote.cor + vote.tunnel + vote.bau - 1) < 0.000001;
+    }
+
+    // The zipcode is optional; when there is one, it is five digits, kept as text.
+    function hasValidZipcode(vote) {
+      return !('zipcode' in vote)
+        || (vote.zipcode is string && vote.zipcode.matches('^[0-9]{5}$'));
+    }
+
+    function isValidVote(vote) {
+      return vote.keys().hasOnly(['timestamp', 'zipcode', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
+        && vote.keys().hasAll(['timestamp', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
+        && vote.timestamp == request.time
+        && hasValidZipcode(vote)
+        && hasValidShares(vote);
+    }
+
+    // Sent in the same write as its vote, and saying the same thing: nobody can attach a
+    // comment to a vote already cast.
+    function isValidComment(note, vote) {
+      return note.keys().hasOnly(['timestamp', 'zipcode', 'comment', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
+        && note.keys().hasAll(['timestamp', 'comment', 'ngw', 'em', 'bf', 'cor', 'tunnel', 'bau'])
+        && note.timestamp == request.time
+        && vote.timestamp == request.time
+        && note.comment is string && note.comment.size() > 0 && note.comment.size() <= 280
+        && note.get('zipcode', '') == vote.get('zipcode', '')
+        && note.ngw == vote.ngw && note.em == vote.em && note.bf == vote.bf
+        && note.cor == vote.cor && note.tunnel == vote.tunnel && note.bau == vote.bau;
     }
 
     match /scenarioVotes/{voteId} {
       allow read: if true;
       allow create: if isValidVote(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /scenarioVoteComments/{voteId} {
+      allow read: if true;
+      allow create: if isValidComment(
+        request.resource.data,
+        getAfter(/databases/$(database)/documents/scenarioVotes/$(voteId)).data
+      );
       allow update, delete: if false;
     }
 

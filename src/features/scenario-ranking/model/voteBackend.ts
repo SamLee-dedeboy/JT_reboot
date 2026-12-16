@@ -7,15 +7,33 @@
 //
 // Live tally: aggregate queries sum every vote up to a cutoff (about one read per 1,000
 // votes each), then a listener adds only the votes cast after it.
-import { VOTE_KEYS, addVote, emptyTally, isValidShares } from './votes'
-import type { VoteKey, VoteShares, VoteTally } from './votes'
+//
+// A vote may carry a zipcode. A comment is its own document, under the vote's id, so the few
+// votes with one can be read without the rest. It shows as soon as it is sent; deleting it in
+// the Firebase console takes it down.
+import {
+  VOTE_KEYS,
+  addVote,
+  cleanDetails,
+  emptyTally,
+  isValidShares,
+  isZipcode,
+  tallyByZipcode,
+} from './votes'
+import type { VoteComment, VoteDetails, VoteKey, VoteShares, VoteTally, VoteVoices } from './votes'
 
 export const VOTES_COLLECTION = 'scenarioVotes'
+export const COMMENTS_COLLECTION = 'scenarioVoteComments'
+
+/** The most documents one visitor's results read from each collection: every read is metered. */
+const VOICES_LIMIT = { votes: 2000, comments: 200 }
 
 export interface VoteBackend {
   /** 'demo' keeps votes in this tab only, for working on the page without a project. */
   mode: 'live' | 'demo'
-  submit: (shares: VoteShares) => Promise<void>
+  submit: (shares: VoteShares, details: VoteDetails) => Promise<void>
+  /** The votes by zipcode and the comments, newest first, as they stand now. */
+  loadVoices: () => Promise<VoteVoices>
   /** Calls onTally with the running tally, now and on every new vote. Returns unsubscribe. */
   subscribe: (onTally: (tally: VoteTally) => void, onError: (error: unknown) => void) => () => void
 }
@@ -45,12 +63,58 @@ function loadFirestore() {
 const liveBackend: VoteBackend = {
   mode: 'live',
 
-  async submit(shares) {
+  async submit(shares, details) {
     const { db, fs } = await loadFirestore()
-    await fs.addDoc(fs.collection(db, VOTES_COLLECTION), {
-      ...shares,
-      timestamp: fs.serverTimestamp(),
-    })
+    const { zipcode, comment } = cleanDetails(details)
+    const vote = { ...shares, ...(zipcode && { zipcode }), timestamp: fs.serverTimestamp() }
+    const voteRef = fs.doc(fs.collection(db, VOTES_COLLECTION))
+    // Together or not at all: the rules accept a comment only beside the vote it came with.
+    const batch = fs.writeBatch(db)
+    batch.set(voteRef, vote)
+    if (comment) batch.set(fs.doc(db, COMMENTS_COLLECTION, voteRef.id), { ...vote, comment })
+    await batch.commit()
+  },
+
+  async loadVoices() {
+    const { db, fs } = await loadFirestore()
+    // The map can do without the comments, so their failing doesn't take it down.
+    const [votes, comments] = await Promise.all([
+      fs.getDocs(
+        fs.query(
+          fs.collection(db, VOTES_COLLECTION),
+          fs.where('zipcode', '>', ''),
+          fs.limit(VOICES_LIMIT.votes),
+        ),
+      ),
+      fs
+        .getDocs(
+          fs.query(
+            fs.collection(db, COMMENTS_COLLECTION),
+            fs.orderBy('timestamp', 'desc'),
+            fs.limit(VOICES_LIMIT.comments),
+          ),
+        )
+        .catch(() => null),
+    ])
+    return {
+      zipcodes: tallyByZipcode(
+        votes.docs.flatMap((doc) => {
+          const data = doc.data()
+          const zipcode: unknown = data.zipcode
+          return isValidShares(data) ? [{ zipcode, shares: data }] : []
+        }),
+      ),
+      comments:
+        comments &&
+        comments.docs
+          .map((doc) => ({ id: doc.id, data: doc.data() }))
+          .flatMap(({ id, data }): VoteComment[] => {
+            const comment = String(data.comment)
+            const zipcode: unknown = data.zipcode
+            if (!isValidShares(data)) return []
+            return [{ id, comment, shares: data, ...(isZipcode(zipcode) && { zipcode }) }]
+          }),
+    }
   },
 
   subscribe(onTally, onError) {
@@ -123,19 +187,31 @@ const liveBackend: VoteBackend = {
   },
 }
 
-/** Votes held in memory for this tab: lets the page be built and tested with no project. */
+/** Sample votes plus this tab's own: lets the page be built and tested with no project. */
 function demoBackend(): VoteBackend {
-  let tally = emptyTally()
+  // Loaded here, in development only, so the made-up votes never reach a production build.
+  const loading = import('./demoVotes').then(({ DEMO_COMMENTS, DEMO_VOTES }) => ({
+    votes: [...DEMO_VOTES],
+    comments: DEMO_COMMENTS,
+  }))
   const listeners = new Set<(tally: VoteTally) => void>()
+  const tallyNow = async () =>
+    (await loading).votes.reduce((sum, vote) => addVote(sum, vote.shares), emptyTally())
   return {
     mode: 'demo',
-    async submit(shares) {
-      tally = addVote(tally, shares)
+    async submit(shares, details) {
+      const { votes } = await loading
+      votes.push({ shares, zipcode: cleanDetails(details).zipcode })
+      const tally = await tallyNow()
       listeners.forEach((listener) => listener(tally))
+    },
+    async loadVoices() {
+      const { votes, comments } = await loading
+      return { zipcodes: tallyByZipcode(votes), comments }
     },
     subscribe(onTally) {
       listeners.add(onTally)
-      onTally(tally)
+      void tallyNow().then((tally) => listeners.has(onTally) && onTally(tally))
       return () => listeners.delete(onTally)
     },
   }

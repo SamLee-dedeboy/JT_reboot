@@ -30,7 +30,8 @@ export function Segmented<T extends string>({
   wrap,
 }: {
   label: string
-  value: T
+  /** Null when none of the options is in effect. */
+  value: T | null
   options: SegmentOption<T>[]
   onChange: (value: T) => void
   columns?: number

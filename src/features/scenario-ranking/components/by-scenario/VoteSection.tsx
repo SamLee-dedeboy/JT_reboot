@@ -2,8 +2,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
 import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded'
 import { Box, Button, ButtonBase, Stack, Typography } from '@mui/material'
-import { useReducedMotion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { adaptationScenarios, baseline } from '@/content/scenarios'
 import { scenarioSlug } from '@/content/names'
@@ -13,19 +12,26 @@ import { textLinkSx } from '@/ui/actionStyles'
 import { focusRing } from '@/ui/focusRing'
 import { borderedPanelSx, raisedCardSx } from '@/ui/surfaceStyles'
 import { assetUrl } from '@/utils/baseUrl'
-import { DRILL_SCENARIOS } from '../../model/criteria'
 import { TEAMS } from '../../model/teams'
 import { voteBackend } from '../../model/voteBackend'
-import {
-  VOTE_KEYS,
-  VOTE_POINTS,
-  emptyAllocation,
-  pointsUsed,
-  shareOfVotes,
-  toShares,
-} from '../../model/votes'
-import type { Allocation, VoteKey, VoteShares, VoteTally } from '../../model/votes'
+import { VOTE_POINTS, emptyAllocation, isZipcode, pointsUsed, toShares } from '../../model/votes'
+import type { Allocation, VoteDetails, VoteKey, VoteShares, VoteTally } from '../../model/votes'
+import PartsRow from './PartsRow'
 import RankingSection from './RankingSection'
+import VoteDetailsFields from './VoteDetailsFields'
+import VoteResults from './VoteResults'
+import Water from './Water'
+import { useStickyTop } from './useStickyTop'
+import {
+  BALLOT,
+  RESULTS_MAP_ID,
+  SCENARIO_NAME,
+  ZIPCODE_FIELD_ID,
+  everyonesParts,
+  glassSx,
+  leaderOf,
+  partsLabel,
+} from './voteDisplay'
 
 // The public vote as a jar of fresh water: ten parts a visitor pours into one tank per
 // future, then sends. Each future is one ballot card (its photo, story and tank). Sending
@@ -37,20 +43,11 @@ const STORAGE_KEY = 'jt.scenarioVote.v1'
 
 const { vote } = ranking
 
-const SCENARIO_NAME = Object.fromEntries(DRILL_SCENARIOS.map((s) => [s.key, s.name])) as Record<
-  VoteKey,
-  string
->
-
 const storyBySlug = Object.fromEntries(
   [baseline, ...adaptationScenarios].map((story) => [story.slug, story]),
 )
 
-/**
- * Business as Usual leads the ballot, as the future the others are measured against. Its
- * story page is not part of the vote, so its card's story link stays disabled.
- */
-const BALLOT: readonly VoteKey[] = ['bau', ...VOTE_KEYS.filter((key) => key !== 'bau')]
+/** Business as Usual has no story page in the vote, so its card's link stays disabled. */
 const NO_STORY: ReadonlySet<VoteKey> = new Set<VoteKey>(['bau'])
 
 /** The ranking's criteria in a sentence: "Ecology, …, and Economy". */
@@ -58,21 +55,14 @@ const CRITERIA = new Intl.ListFormat('en', { type: 'conjunction' }).format(
   TEAMS.map((team) => team.name),
 )
 
-const percent = (share: number) => `${Math.round(share * 100)}%`
-const partsLabel = (parts: number) => `${parts} ${parts === 1 ? 'part' : 'parts'}`
+interface SentVote {
+  shares: VoteShares
+}
 
-/** "3 of 5 people": how many voters poured any water into a scenario. */
-const peopleLine = (voters: number, total: number) =>
-  `${voters} of ${total} ${total === 1 ? 'person' : 'people'} poured here`
-
-/** Everyone's water in a scenario, in parts: each jar holds VOTE_POINTS of them. */
-const everyonesParts = (tally: VoteTally, key: VoteKey) =>
-  Math.round(tally.totals[key] * VOTE_POINTS)
-
-function readStoredVote(): VoteShares | null {
+function readStoredVote(): SentVote | null {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
-    return stored ? (JSON.parse(stored).shares as VoteShares) : null
+    return stored ? (JSON.parse(stored) as SentVote) : null
   } catch {
     return null
   }
@@ -85,65 +75,15 @@ function step(allocation: Allocation, key: VoteKey, delta: 1 | -1): Allocation {
   return { ...allocation, [key]: next }
 }
 
-/** A body of water filling its glass from the bottom, with a ripple on its surface. */
-function Water({ fill, seconds }: { fill: number; seconds: number }) {
-  const reduceMotion = useReducedMotion()
-  return (
-    <Box
-      aria-hidden
-      sx={{
-        position: 'absolute',
-        insetInline: 0,
-        bottom: 0,
-        height: `${fill * 100}%`,
-        bgcolor: 'salinity.teal',
-        color: 'salinity.teal',
-        transition: reduceMotion ? 'none' : `height ${seconds}s ease-out`,
-      }}
-    >
-      {fill > 0 && fill < 1 && (
-        <Box
-          component="svg"
-          viewBox="0 0 200 10"
-          preserveAspectRatio="none"
-          sx={{
-            position: 'absolute',
-            left: 0,
-            top: -vote.waveHeight + 1,
-            width: '100%',
-            height: vote.waveHeight,
-            display: 'block',
-          }}
-        >
-          <path d="M0 10 V5 Q25 0 50 5 T100 5 T150 5 T200 5 V10 Z" fill="currentColor" />
-        </Box>
-      )}
-    </Box>
-  )
-}
-
-const glassSx = {
-  position: 'relative',
-  boxSizing: 'border-box',
-  border: vote.glassWidth,
-  borderStyle: 'solid',
-  borderColor: vote.glass,
-  bgcolor: 'base.900',
-  overflow: 'hidden',
-} as const
-
-/** A tank's reading above its glass: the parts, large, with the share as a label. */
-function TankReading({ parts, share }: { parts: string; share: string }) {
+/** A tank's reading above its glass: its parts. */
+function TankReading({ parts }: { parts: number }) {
   return (
     <Stack direction="row" useFlexGap spacing={jtSpacing.gap.xs} sx={{ alignItems: 'baseline' }}>
       <Typography variant="numberScore" component="span" sx={{ color: 'common.white' }}>
         {parts}
       </Typography>
       <Typography variant="captionSmall" component="span">
-        parts
-      </Typography>
-      <Typography variant="chipLabel" component="span" sx={{ ml: 'auto', color: 'salinity.teal' }}>
-        {share}
+        {parts === 1 ? 'part' : 'parts'}
       </Typography>
     </Stack>
   )
@@ -181,17 +121,25 @@ function Jar({ left }: { left: number }) {
 }
 
 /**
- * The jar while pouring: the water left, the count, and the two actions. Spanning the top
+ * The jar while pouring: the water left, the count, the optional fields and the two actions. Spanning the top
  * (sm to lg) it lies in a row, the jar beside its controls; in its own column it stacks.
  */
 function JarPanel({
   left,
   status,
+  details,
+  zipcodeError,
+  onDetails,
+  onZipcodeBlur,
   onSend,
   onReset,
 }: {
   left: number
   status: 'idle' | 'sending' | 'error'
+  details: VoteDetails
+  zipcodeError: boolean
+  onDetails: (details: VoteDetails) => void
+  onZipcodeBlur: () => void
   onSend: () => void
   onReset: () => void
 }) {
@@ -199,7 +147,7 @@ function JarPanel({
     <Stack
       direction={{ xs: 'column', sm: 'row', lg: 'column' }}
       spacing={jtSpacing.gap.lg}
-      sx={{ alignItems: { xs: 'center', sm: 'center', lg: 'stretch' } }}
+      sx={{ alignItems: { xs: 'center', sm: 'flex-start', lg: 'stretch' } }}
     >
       <Stack spacing={jtSpacing.gap.md} sx={{ alignItems: 'center' }}>
         <Typography
@@ -236,6 +184,12 @@ function JarPanel({
             of {VOTE_POINTS} parts left
           </Typography>
         </Stack>
+        <VoteDetailsFields
+          details={details}
+          zipcodeError={zipcodeError}
+          onChange={onDetails}
+          onZipcodeBlur={onZipcodeBlur}
+        />
         <Stack spacing={jtSpacing.gap.xs}>
           <Button
             variant="contained"
@@ -314,10 +268,7 @@ function SentPanel({
   demo: boolean
 }) {
   const split = BALLOT.filter((key) => sent[key] > 0)
-  const leader =
-    tally && tally.count > 0
-      ? BALLOT.reduce((best, key) => (tally.totals[key] > tally.totals[best] ? key : best))
-      : null
+  const leader = tally && leaderOf(tally)
 
   return (
     <Stack spacing={jtSpacing.gap.lg}>
@@ -336,37 +287,13 @@ function SentPanel({
           </Typography>
           <Stack component="ul" spacing={jtSpacing.gap.sm} sx={{ m: 0, p: 0, listStyle: 'none' }}>
             {split.map((key) => (
-              <Stack component="li" key={key} spacing={0.5}>
-                <Stack
-                  direction="row"
-                  spacing={jtSpacing.gap.xs}
-                  sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}
-                >
-                  <Typography variant="body2" component="span" sx={{ color: 'common.white' }}>
-                    {SCENARIO_NAME[key]}
-                  </Typography>
-                  <Typography variant="chipLabel" component="span" sx={{ color: 'salinity.teal' }}>
-                    {percent(sent[key])}
-                  </Typography>
-                </Stack>
-                <Box
-                  aria-hidden
-                  sx={{
-                    height: vote.splitBar.height,
-                    borderRadius: vote.splitBar.radius,
-                    bgcolor: 'border.subtle',
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: percent(sent[key]),
-                      height: '100%',
-                      borderRadius: vote.splitBar.radius,
-                      bgcolor: 'salinity.teal',
-                    }}
-                  />
-                </Box>
-              </Stack>
+              <li key={key}>
+                <PartsRow
+                  name={SCENARIO_NAME[key]}
+                  parts={Math.round(sent[key] * VOTE_POINTS)}
+                  fill={sent[key]}
+                />
+              </li>
             ))}
           </Stack>
         </Stack>
@@ -423,10 +350,10 @@ function SentPanel({
               {leader && (
                 <Typography variant="body2" component="p">
                   Most water so far:{' '}
-                  <Box component="span" sx={{ color: 'common.white' }}>
-                    {SCENARIO_NAME[leader]}, {partsLabel(everyonesParts(tally, leader))} (
-                    {percent(shareOfVotes(tally, leader))})
+                  <Box component="span" sx={{ color: 'primary.main' }}>
+                    {SCENARIO_NAME[leader]}
                   </Box>
+                  , {partsLabel(everyonesParts(tally, leader))}
                 </Typography>
               )}
             </>
@@ -439,6 +366,20 @@ function SentPanel({
       </Box>
 
       <Stack spacing={jtSpacing.gap.sm}>
+        {/* Below lg the map is a screen or two further down, so this leads there. */}
+        <Button
+          variant="outlined"
+          color="inherit"
+          onClick={() => {
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            document
+              .getElementById(RESULTS_MAP_ID)
+              ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
+          }}
+          sx={{ display: { lg: 'none' }, borderColor: 'border.strong' }}
+        >
+          See the map and comments
+        </Button>
         <ActionButton label="See how they rank" href="/scenarios/ranking" sx={{ width: '100%' }} />
         <Typography variant="captionProse" component="p" sx={{ color: 'base.100' }}>
           One jar per visitor. Your vote is saved on this device.
@@ -479,21 +420,15 @@ function BallotCard({
   poured,
   canPour,
   onStep,
-  tally,
-  sent,
 }: {
   scenario: VoteKey
   /** This visitor's parts in the tank. */
   poured: number
   canPour: boolean
   onStep: (delta: 1 | -1) => void
-  tally: VoteTally | null
-  sent: VoteShares | null
 }) {
   const name = SCENARIO_NAME[scenario]
   const story = storyBySlug[scenarioSlug(scenario)]
-  const mine = sent ? Math.round(sent[scenario] * VOTE_POINTS) : poured
-  const everyone = sent && tally ? shareOfVotes(tally, scenario) : 0
 
   const tankSx = {
     ...glassSx,
@@ -541,144 +476,51 @@ function BallotCard({
         )}
         <Box sx={{ flex: 1 }} />
 
-        {sent ? (
-          <>
-            <TankReading
-              parts={tally ? String(everyonesParts(tally, scenario)) : '–'}
-              share={tally ? percent(everyone) : '–'}
-            />
-            <Box
-              role="img"
-              aria-label={
-                tally
-                  ? `${name}: ${partsLabel(everyonesParts(tally, scenario))}, ${percent(everyone)} of everyone’s water${mine > 0 ? `; you poured ${partsLabel(mine)}` : ''}`
-                  : `${name}: loading everyone’s water`
-              }
-              sx={tankSx}
-            >
-              <Water fill={everyone} seconds={vote.motion.riseSeconds} />
-              {mine > 0 && (
-                <Box
-                  aria-hidden
-                  sx={{
-                    position: 'absolute',
-                    insetInline: 0,
-                    bottom: `${Math.min(mine / VOTE_POINTS, 0.98) * 100}%`,
-                    borderTop: vote.marker.width,
-                    borderTopStyle: vote.marker.style,
-                    borderColor: 'common.white',
-                  }}
-                >
-                  <Typography
-                    variant="chartLabel"
-                    component="span"
-                    sx={{
-                      position: 'absolute',
-                      left: (theme) => theme.spacing(jtSpacing.gap.xs),
-                      // Over the line, unless the line sits near the rim: then under it.
-                      ...(mine / VOTE_POINTS > vote.markerLabelFlip
-                        ? { top: (theme) => theme.spacing(0.5) }
-                        : { bottom: (theme) => theme.spacing(0.5) }),
-                      px: 0.75,
-                      borderRadius: 1,
-                      bgcolor: 'translucent.800',
-                      color: 'common.white',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    You: {partsLabel(mine)}
-                  </Typography>
-                </Box>
-              )}
-            </Box>
-            {tally?.voters && (
-              <Typography variant="body2" component="p">
-                {peopleLine(tally.voters[scenario], tally.count)}
-              </Typography>
-            )}
-          </>
-        ) : (
-          <>
-            <TankReading parts={String(poured)} share={percent(poured / VOTE_POINTS)} />
-            <ButtonBase
-              aria-label={`Pour one part of your jar into ${name} (now ${partsLabel(poured)})`}
-              disabled={!canPour}
-              onClick={() => onStep(1)}
-              sx={{
-                ...tankSx,
-                '&:hover': { borderColor: 'salinity.teal' },
-                '&.Mui-focusVisible': { ...focusRing, borderColor: 'salinity.teal' },
-              }}
-            >
-              <Water fill={poured / VOTE_POINTS} seconds={vote.motion.riseSeconds} />
-            </ButtonBase>
-            <Stack direction="row" spacing={jtSpacing.gap.xs} sx={{ alignItems: 'center' }}>
-              <StepButton
-                label={`Take one part back from ${name}`}
-                disabled={poured === 0}
-                onClick={() => onStep(-1)}
-              >
-                <RemoveRoundedIcon sx={{ width: 22, height: 22 }} />
-              </StepButton>
-              <StepButton
-                label={`Pour one part of your jar into ${name}`}
-                disabled={!canPour}
-                onClick={() => onStep(1)}
-              >
-                <AddRoundedIcon sx={{ width: 22, height: 22 }} />
-              </StepButton>
-            </Stack>
-          </>
-        )}
+        <TankReading parts={poured} />
+        <ButtonBase
+          aria-label={`Pour one part of your jar into ${name} (now ${partsLabel(poured)})`}
+          disabled={!canPour}
+          onClick={() => onStep(1)}
+          sx={{
+            ...tankSx,
+            '&:hover': { borderColor: 'salinity.teal' },
+            '&.Mui-focusVisible': { ...focusRing, borderColor: 'salinity.teal' },
+          }}
+        >
+          <Water fill={poured / VOTE_POINTS} seconds={vote.motion.riseSeconds} />
+        </ButtonBase>
+        <Stack direction="row" spacing={jtSpacing.gap.xs} sx={{ alignItems: 'center' }}>
+          <StepButton
+            label={`Take one part back from ${name}`}
+            disabled={poured === 0}
+            onClick={() => onStep(-1)}
+          >
+            <RemoveRoundedIcon sx={{ width: 22, height: 22 }} />
+          </StepButton>
+          <StepButton
+            label={`Pour one part of your jar into ${name}`}
+            disabled={!canPour}
+            onClick={() => onStep(1)}
+          >
+            <AddRoundedIcon sx={{ width: 22, height: 22 }} />
+          </StepButton>
+        </Stack>
       </Stack>
     </Box>
   )
 }
 
-/** The results key: what the solid water and the dashed line mean. */
-function ResultsKey() {
-  return (
-    <Stack
-      direction="row"
-      aria-hidden
-      useFlexGap
-      spacing={jtSpacing.gap.lg}
-      sx={{ flexWrap: 'wrap', alignItems: 'center' }}
-    >
-      <Stack direction="row" spacing={jtSpacing.gap.xs} sx={{ alignItems: 'center' }}>
-        <Box
-          sx={{
-            width: vote.legend.swatchWidth,
-            height: vote.legend.swatchHeight,
-            borderRadius: 0.5,
-            bgcolor: 'salinity.teal',
-          }}
-        />
-        <Typography variant="captionSmall" component="span">
-          Everyone’s water
-        </Typography>
-      </Stack>
-      <Stack direction="row" spacing={jtSpacing.gap.xs} sx={{ alignItems: 'center' }}>
-        <Box
-          sx={{
-            width: vote.legend.lineWidth,
-            borderTop: vote.marker.width,
-            borderTopStyle: vote.marker.style,
-            borderColor: 'common.white',
-          }}
-        />
-        <Typography variant="captionSmall" component="span">
-          Your pour
-        </Typography>
-      </Stack>
-    </Stack>
-  )
-}
-
 /** "Have your say": pour a jar of water into the futures you favor, then see everyone's. */
 export default function VoteSection() {
-  const [sent, setSent] = useState<VoteShares | null>(readStoredVote)
+  const [sentVote, setSentVote] = useState<SentVote | null>(readStoredVote)
+  const sent = sentVote?.shares ?? null
   const [allocation, setAllocation] = useState<Allocation>(emptyAllocation)
+  const [details, setDetails] = useState<VoteDetails>({})
+  const [zipcodeError, setZipcodeError] = useState(false)
+  const panelRef = useRef<HTMLElement>(null)
+  const ballotRef = useRef<HTMLDivElement>(null)
+  const justSent = useRef(false)
+  const stickyTop = useStickyTop(panelRef)
   const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle')
   const [tally, setTally] = useState<VoteTally | null>(null)
   const [failed, setFailed] = useState(false)
@@ -695,18 +537,34 @@ export default function VoteSection() {
     [],
   )
 
+  // The results replace a ballot several screens tall, so bring their top into view.
+  useEffect(() => {
+    if (!sentVote || !justSent.current) return
+    justSent.current = false
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ballotRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
+  }, [sentVote])
+
   // A production build with no vote project configured shows nothing.
   if (!voteBackend) return null
   const backend = voteBackend
 
   const left = VOTE_POINTS - pointsUsed(allocation)
 
+  /** The zipcode may be left out, but not left half typed. */
+  const zipcodeOk = !details.zipcode || isZipcode(details.zipcode)
+
   const send = async () => {
     if (left !== 0) return
+    if (!zipcodeOk) {
+      setZipcodeError(true)
+      document.getElementById(ZIPCODE_FIELD_ID)?.focus()
+      return
+    }
     const shares = toShares(allocation)
     setStatus('sending')
     try {
-      await backend.submit(shares)
+      await backend.submit(shares, details)
       try {
         window.localStorage.setItem(
           STORAGE_KEY,
@@ -715,7 +573,8 @@ export default function VoteSection() {
       } catch {
         // Private browsing may refuse storage; the vote still counted.
       }
-      setSent(shares)
+      justSent.current = true
+      setSentVote({ shares })
     } catch {
       setStatus('error')
     }
@@ -729,7 +588,7 @@ export default function VoteSection() {
       titleComponent="h1"
       introduction={
         sent
-          ? 'Your water is in. Each tank now holds its share of everyone’s water; the dashed line marks your own pour.'
+          ? 'Your water is in. Each tank now holds its share of everyone’s water; the dashed line marks your own pour. Pick a tank to see where that future is favored and what people said about it.'
           : 'You have one jar of fresh water. Pour it into the futures you would choose: all into one, or split across several. Once you send it, you’ll see where everyone’s water went.'
       }
       background="base.800"
@@ -751,81 +610,104 @@ export default function VoteSection() {
 
         {backend.mode === 'demo' && (
           <Typography variant="captionSmall" component="p" sx={{ color: 'warning.main' }}>
-            Demo mode: no vote project is configured, so votes stay in this tab.
+            Demo mode: no vote project is configured, so every result here is made up and your vote
+            stays in this tab.
           </Typography>
         )}
 
-        {/* The jar panel spans the top below lg, then stands in its own column and stays in view. */}
         <Box
+          ref={ballotRef}
           sx={{
-            display: 'grid',
-            gridTemplateColumns: vote.layout,
-            alignItems: 'start',
-            gap: jtSpacing.section.sm,
+            scrollMarginTop: (theme) =>
+              `calc(${navigation.barHeight.md}px + ${theme.spacing(jtSpacing.gap.md)})`,
           }}
         >
-          <Box
-            component="aside"
-            aria-label={sent ? 'Your vote' : 'Your jar'}
-            sx={{
-              ...borderedPanelSx,
-              minWidth: 0,
-              borderRadius: 2,
-              position: { lg: 'sticky' },
-              top: (theme) =>
-                `calc(${navigation.barHeight.md}px + ${theme.spacing(jtSpacing.gap.lg)})`,
-              alignSelf: 'start',
-            }}
-          >
-            {sent ? (
-              <SentPanel sent={sent} tally={tally} failed={failed} demo={backend.mode === 'demo'} />
-            ) : (
-              <JarPanel
-                left={left}
-                status={status}
-                onSend={send}
-                onReset={() => setAllocation(emptyAllocation())}
-              />
-            )}
-            {status === 'error' && (
-              <Typography
-                variant="captionSmall"
-                component="p"
-                role="alert"
-                sx={{ mt: jtSpacing.gap.md, color: 'error.main' }}
-              >
-                Your water didn’t go through. Check your connection and try again.
-              </Typography>
-            )}
-          </Box>
-
-          <Stack spacing={jtSpacing.gap.md} sx={{ minWidth: 0 }}>
-            {sent && <ResultsKey />}
+          {sent ? (
+            <VoteResults
+              summary={
+                <SentPanel
+                  sent={sent}
+                  tally={tally}
+                  failed={failed}
+                  demo={backend.mode === 'demo'}
+                />
+              }
+              backend={backend}
+              sent={sent}
+              tally={tally}
+            />
+          ) : (
+            // The jar panel spans the top below lg, then stands in its own column and stays in view.
             <Box
-              component="ul"
               sx={{
                 display: 'grid',
-                gridTemplateColumns: vote.cardColumns,
-                gap: jtSpacing.gap.md,
-                m: 0,
-                p: 0,
-                listStyle: 'none',
+                gridTemplateColumns: vote.layout,
+                alignItems: 'start',
+                gap: jtSpacing.section.sm,
               }}
             >
-              {BALLOT.map((key) => (
-                <Box component="li" key={key} sx={{ minWidth: 0 }}>
-                  <BallotCard
-                    scenario={key}
-                    poured={allocation[key]}
-                    canPour={left > 0}
-                    onStep={(delta) => setAllocation((current) => step(current, key, delta))}
-                    tally={tally}
-                    sent={sent}
-                  />
-                </Box>
-              ))}
+              <Box
+                component="aside"
+                ref={panelRef}
+                aria-label="Your jar"
+                sx={{
+                  ...borderedPanelSx,
+                  minWidth: 0,
+                  borderRadius: 2,
+                  position: { lg: 'sticky' },
+                  top: stickyTop,
+                  alignSelf: 'start',
+                }}
+              >
+                <JarPanel
+                  left={left}
+                  status={status}
+                  details={details}
+                  zipcodeError={zipcodeError}
+                  onDetails={(next) => {
+                    setDetails(next)
+                    if (!next.zipcode || isZipcode(next.zipcode)) setZipcodeError(false)
+                  }}
+                  onZipcodeBlur={() => setZipcodeError(!zipcodeOk)}
+                  onSend={send}
+                  onReset={() => setAllocation(emptyAllocation())}
+                />
+                {status === 'error' && (
+                  <Typography
+                    variant="captionSmall"
+                    component="p"
+                    role="alert"
+                    sx={{ mt: jtSpacing.gap.md, color: 'error.main' }}
+                  >
+                    Your water didn’t go through. Check your connection and try again.
+                  </Typography>
+                )}
+              </Box>
+
+              <Box
+                component="ul"
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: vote.cardColumns,
+                  gap: jtSpacing.gap.md,
+                  m: 0,
+                  p: 0,
+                  listStyle: 'none',
+                }}
+              >
+                {BALLOT.map((key) => (
+                  <Box component="li" key={key} sx={{ minWidth: 0 }}>
+                    <BallotCard
+                      scenario={key}
+                      poured={allocation[key]}
+                      canPour={left > 0}
+                      onStep={(delta) => setAllocation((current) => step(current, key, delta))}
+                    />
+                  </Box>
+                ))}
+              </Box>
             </Box>
-          </Stack>
+          )}
         </Box>
       </Stack>
     </RankingSection>
