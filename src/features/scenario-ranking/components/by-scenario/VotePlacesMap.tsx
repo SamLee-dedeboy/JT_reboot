@@ -16,7 +16,7 @@ import { zoomStep } from '../../model/placeClusters'
 import { CORNER_REACH, placeLabels } from '../../model/placeLabels'
 import type { LabelSide } from '../../model/placeLabels'
 import type { VoteKey } from '../../model/votes'
-import { favoritesOf, namesOf } from './voteDisplay'
+import { favoritesOf, namesOf, peopleLabel } from './voteDisplay'
 import type { VotePlace } from './voteDisplay'
 
 const { vote } = ranking
@@ -290,7 +290,7 @@ export default function VotePlacesMap({
                   }}
                 >
                   <ButtonBase
-                    aria-label={`${place.name}, ${voters} people, most water to ${namesOf(favorites)}`}
+                    aria-label={`${place.name}, ${peopleLabel(place.tally.count)}, most water to ${namesOf(favorites)}`}
                     aria-pressed={on}
                     onClick={() => onSelect(on ? null : place.id)}
                     sx={{

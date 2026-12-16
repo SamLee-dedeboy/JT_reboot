@@ -18,9 +18,6 @@ export const SHARE_TOLERANCE = 1e-6
 /** The longest comment a visitor can leave, in characters; firestore.rules enforces it too. */
 export const COMMENT_MAX = 280
 
-/** A zipcode's votes are shown on their own only once this many people there have voted. */
-export const MIN_PLACE_VOTES = 3
-
 /** Points per scenario on the ballot. */
 export type Allocation = Record<VoteKey, number>
 /** Share per scenario in a stored vote: 0 to 1, summing to 1. */

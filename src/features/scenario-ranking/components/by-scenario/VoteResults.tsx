@@ -416,7 +416,7 @@ export default function VoteResults({
   const sharedLine = failed
     ? 'The map can’t place zipcodes right now.'
     : voices
-      ? `${shared.toLocaleString()} of ${Math.max(tally?.count ?? 0, shared).toLocaleString()} people shared a zipcode`
+      ? `${shared.toLocaleString()} of ${Math.max(tally?.count ?? 0, shared).toLocaleString()} people shared their zipcode`
       : 'Loading zipcodes…'
 
   const list = shown && settled.length > 0 && (
