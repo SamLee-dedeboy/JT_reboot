@@ -53,7 +53,7 @@ function InfoText({ sx, ...props }: TypographyProps) {
 
 interface ScenarioCodesProps {
   selectedScenario?: tScenarioData
-  onSelectCode: (code: GraphNode | undefined) => void
+  onSelectCode: (code: GraphNode | undefined, anchor?: DOMRect) => void
 }
 
 export default function ScenarioCodes({ selectedScenario, onSelectCode }: ScenarioCodesProps) {

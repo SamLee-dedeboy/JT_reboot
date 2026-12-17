@@ -7,7 +7,7 @@
 import { Box, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import * as d3 from 'd3'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import * as Constants from '../constants'
 import {
   blockState,
@@ -20,8 +20,8 @@ import type { BlockAggregator } from '../renderers/BlockAggregator'
 import { combination_controller } from '../renderers/CombinationController'
 import * as Utils from '../renderers/FlowRenderUtils'
 import type { tBlock, tColumnMetadata, tPathData, tSectionMetadata } from '../types'
-import Combinations from './Combinations'
 import SectionWrapper from './SectionWrapper'
+import SharedValuesPanel from './SharedValuesPanel'
 
 interface Props {
   block_aggregator: BlockAggregator
@@ -155,6 +155,7 @@ function normal_mode_paths(
 
 export default function InterviewFlow({ block_aggregator }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   const theme = useTheme()
   const { combinationPalette, path: pathTokens } = theme.coDesign.flow
   const sections = useFlowState((s) => s.sections)
@@ -236,6 +237,30 @@ export default function InterviewFlow({ block_aggregator }: Props) {
     if (render_paths_request > 0) render_paths()
   }, [render_paths_request, render_paths])
 
+  // Give every question band the height of the longest question, so the blocks
+  // under all five start on one line however the questions wrap.
+  const questionHeightVar = theme.coDesign.flow.sectionHeader.heightVar
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    const measure = () => {
+      const questions = container.querySelectorAll<HTMLElement>('[data-flow-question]')
+      let tallest = 0
+      questions.forEach((question) => {
+        const band = question.parentElement
+        if (!band) return
+        const style = getComputedStyle(band)
+        const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+        tallest = Math.max(tallest, question.offsetHeight + padding)
+      })
+      container.style.setProperty(questionHeightVar, `${Math.ceil(tallest)}px`)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [sections, questionHeightVar])
+
   const total_columns = sections.reduce((acc, section) => acc + section.columns.length, 0)
   const total_sections = sections.length
 
@@ -246,9 +271,12 @@ export default function InterviewFlow({ block_aggregator }: Props) {
   }
 
   return (
-    // Interview flow (sections + sankey) at left, combinations panel at right
+    // Interview flow (sections + sankey) across the view; the combinations panel
+    // floats over it
     <Box
+      ref={rootRef}
       sx={(theme) => ({
+        position: 'relative',
         display: 'flex',
         gap: 2.5,
         height: '100%',
@@ -260,12 +288,20 @@ export default function InterviewFlow({ block_aggregator }: Props) {
         bgcolor: theme.coDesign.flow.surface,
       })}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexGrow: 1, flexDirection: 'column', gap: 1 }}>
         <Typography variant="chartTitle" component="h2">
           Interview Questions and Responses
         </Typography>
         <Box sx={{ display: 'flex', flex: 1, width: '100%' }}>
-          <Box ref={containerRef} sx={{ position: 'relative', display: 'flex', flexGrow: 1 }}>
+          <Box
+            ref={containerRef}
+            sx={(theme) => ({
+              position: 'relative',
+              display: 'flex',
+              flexGrow: 1,
+              columnGap: theme.coDesign.flow.columnGap,
+            })}
+          >
             {sections.map(
               (section, index) =>
                 section.revealed && (
@@ -296,34 +332,7 @@ export default function InterviewFlow({ block_aggregator }: Props) {
           </Box>
         </Box>
       </Box>
-      <Box
-        sx={(theme) => ({
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1.25,
-          pb: 1,
-          width: theme.coDesign.flow.controlPanel.width,
-        })}
-      >
-        <Typography variant="chartTitle" component="h2">
-          Shared Values and Concerns
-        </Typography>
-        <Box
-          sx={(theme) => ({
-            display: 'flex',
-            flexDirection: 'column',
-            flexGrow: 1,
-            height: 4,
-            outline: theme.coDesign.flow.controlPanel.outline,
-            borderRadius: theme.coDesign.flow.controlPanel.radius,
-            bgcolor: theme.coDesign.flow.controlPanel.background,
-          })}
-        >
-          <Box sx={{ display: 'flex', flexGrow: 1, flexDirection: 'column', gap: 4, pb: 2 }}>
-            <Combinations />
-          </Box>
-        </Box>
-      </Box>
+      <SharedValuesPanel boundsRef={rootRef} />
     </Box>
   )
 }

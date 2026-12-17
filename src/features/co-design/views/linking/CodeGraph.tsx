@@ -14,8 +14,9 @@ import type { CodeGraphTokens, GraphNode, tCode } from './renderers/CodeGraphRen
 
 interface CodeGraphProps {
   codes: tCode[]
-  // Replaces the bindable `selected_code`: called with the hovered node.
-  onSelectCode: (code: GraphNode | undefined) => void
+  // Replaces the bindable `selected_code`: called with the hovered node and its
+  // box on screen, and with nothing once the pointer leaves it.
+  onSelectCode: (code: GraphNode | undefined, anchor?: DOMRect) => void
 }
 
 function graphTokens(theme: Theme): CodeGraphTokens {
@@ -68,11 +69,11 @@ export default function CodeGraph({ codes, onSelectCode }: CodeGraphProps) {
   }, [onSelectCode])
 
   useEffect(() => {
-    const renderer = new CodeGraphRenderer(svgRef.current!, tokens, (node) => {
+    const renderer = new CodeGraphRenderer(svgRef.current!, tokens, (node, anchor) => {
       // Svelte wrapped each assigned node in a fresh $state proxy, so even
       // re-hovering the same node re-ran the tooltip's summary {#await}
       // (pending, then slide-in). A shallow copy keeps that behaviour.
-      onSelectCodeRef.current(node ? { ...node } : undefined)
+      onSelectCodeRef.current(node ? { ...node } : undefined, anchor)
     })
     renderer.onZoomChange = (scale) => {
       setZoomLevel(scale)

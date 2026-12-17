@@ -1,7 +1,7 @@
 // "Conceptualizing" view, ported from JT_dashboard/src/lib/MentalModel/MentalModel.svelte.
 // Fetch order matches the original: codebook first, then interview + exhibition
 // mental models; the parent t-SNE loads in parallel.
-import { Box, Typography } from '@mui/material'
+import { Box, Popper, Typography } from '@mui/material'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -74,167 +74,88 @@ export default function MentalModel() {
     return merged
   }, [interviewServerData, exhibitionServerData])
 
-  const [selectedCode, setSelectedCode] = useState<string>()
-  const [tooltipY, setTooltipY] = useState<number>()
-  const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null)
-  const [tooltipAnchorEl, setTooltipAnchorEl] = useState<HTMLDivElement | null>(null)
-  const [tooltipEl, setTooltipEl] = useState<HTMLDivElement | null>(null)
-  const [tooltipHeight, setTooltipHeight] = useState(0)
-
-  const handleHover = useCallback((code: string | undefined, y: number | undefined) => {
-    setSelectedCode(code)
-    setTooltipY(y)
+  // The hovered bubble and its box on screen; its description floats beside it.
+  const [hovered, setHovered] = useState<{ code: string; anchor: DOMRect }>()
+  const handleHover = useCallback((code: string | undefined, anchor: DOMRect | undefined) => {
+    setHovered(code && anchor ? { code, anchor } : undefined)
   }, [])
-
-  // Track the tooltip's live height via ResizeObserver so we can clamp its
-  // position against both its own size and the sidebar's bounds.
-  useEffect(() => {
-    if (!tooltipEl) return
-    const ro = new ResizeObserver((entries) => {
-      setTooltipHeight(entries[0].contentRect.height)
-    })
-    ro.observe(tooltipEl)
-    return () => ro.disconnect()
-  }, [tooltipEl])
-
-  // Convert the hovered bubble's viewport y into a top offset inside the
-  // sidebar. Because the tooltip is translated by -50%, `top` represents the
-  // tooltip's VERTICAL CENTER — so clamp by half the tooltip height on each
-  // end to keep the whole box inside the sidebar.
-  const tooltipTop = useMemo(() => {
-    if (tooltipY === undefined || !tooltipAnchorEl) return 0
-    const rect = tooltipAnchorEl.getBoundingClientRect()
-    const sidebarRect = sidebarEl?.getBoundingClientRect()
-    const halfH = tooltipHeight / 2
-    const raw = tooltipY - rect.top
-    const availableHeight = sidebarRect ? sidebarRect.bottom - rect.top : rect.height
-    const minTop = halfH
-    const maxTop = Math.max(minTop, availableHeight - halfH)
-    return Math.max(minTop, Math.min(maxTop, raw))
-  }, [tooltipY, tooltipAnchorEl, sidebarEl, tooltipHeight])
+  const anchorEl = useMemo(
+    () => (hovered ? { getBoundingClientRect: () => hovered.anchor } : null),
+    [hovered],
+  )
 
   return (
+    // The chart fills the view; descriptions float beside the hovered bubble
     <Box
       sx={{
         position: 'relative',
         display: 'flex',
+        flexDirection: 'column',
         flexGrow: 1,
+        minHeight: 0,
+        gap: 0.5,
         px: { xs: 2, md: 4 },
         pt: 2,
         pb: 4,
         textAlign: 'center',
       }}
     >
-      {/* Chart and descriptions side by side from md, stacked below */}
+      <Typography variant="chartTitle" component="h2">
+        Collective Mental Model
+      </Typography>
+      <Typography variant="meta" component="p" sx={{ color: 'base.100' }}>
+        Hover over a bubble to see what it means and how many people mentioned it.
+      </Typography>
+      {/* Chart canvas; the legend chips pin to its top and bottom corners */}
       <Box
         sx={{
           position: 'relative',
           display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
+          flexDirection: 'column',
           flexGrow: 1,
-          gap: 3,
-          minHeight: 0,
+          mt: 1,
+          // Stacked below md there is no fixed-height row to fill, so give the chart room.
+          minHeight: { xs: '70vh', md: 0 },
         }}
       >
-        <Box
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            flexDirection: 'column',
-            width: { xs: '100%', md: '70%' },
-            minHeight: 0,
-            gap: 0.5,
-          }}
-        >
-          <Typography variant="chartTitle" component="h2">
-            Collective Mental Model
-          </Typography>
-          {/* Chart canvas; the legend chips pin to its top and bottom corners */}
-          <Box
-            sx={{
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              flexGrow: 1,
-              // Stacked below md there is no fixed-height row to fill, so give the chart room.
-              minHeight: { xs: '70vh', md: 0 },
-            }}
-          >
-            <LegendChip type={DRIVER_TYPE} edge="top">
-              Drivers
-            </LegendChip>
-            <LegendChip type={IMPACT_TYPE} edge="bottom">
-              Impacts
-            </LegendChip>
-            <AllMMs
-              serverData={mergedServerData}
-              codeTsne={codeTsne}
-              codebook={codebook}
-              svgId="mm_svg"
-              onHover={handleHover}
-            />
-          </Box>
-        </Box>
-        <Box
-          ref={setSidebarEl}
-          sx={{
-            position: 'relative',
-            width: { xs: '100%', md: '30%' },
-            minHeight: 0,
-            pb: 2,
-            overflow: 'hidden',
-            color: 'common.white',
-          }}
-        >
-          <Typography variant="chartTitle" component="h2">
-            Descriptions
-          </Typography>
-          <Box ref={setTooltipAnchorEl} sx={{ position: 'relative', mt: 0.5 }}>
-            {mergedServerData && selectedCode ? (
-              // From md, centred on the hovered bubble's y and clamped inside the
-              // sidebar; stacked below md it simply flows under the heading.
-              <Box
-                key={selectedCode}
-                ref={setTooltipEl}
-                style={{ top: tooltipTop }}
-                sx={(theme) => ({
-                  position: { xs: 'static', md: 'absolute' },
-                  left: theme.spacing(1),
-                  right: theme.spacing(1),
-                  transform: { md: 'translateY(-50%)' },
-                  transition: theme.transitions.create('all', {
-                    duration: theme.coDesign.mentalModel.tooltip.moveDuration,
-                    easing: theme.transitions.easing.easeInOut,
-                  }),
-                })}
-              >
-                <CodeTooltip
-                  codebook={codebook}
-                  all_code_participants={mergedServerData}
-                  selected_code={selectedCode}
-                />
-              </Box>
-            ) : (
-              <Typography
-                variant="meta"
-                component="p"
-                sx={{
-                  display: 'flex',
-                  height: '100%',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  p: 2,
-                  textAlign: 'center',
-                  fontStyle: 'italic',
-                  color: 'base.100',
-                }}
-              >
-                Hover over a bubble on the left to see details about that code.
-              </Typography>
-            )}
-          </Box>
-        </Box>
+        <LegendChip type={DRIVER_TYPE} edge="top">
+          Drivers
+        </LegendChip>
+        <LegendChip type={IMPACT_TYPE} edge="bottom">
+          Impacts
+        </LegendChip>
+        <AllMMs
+          serverData={mergedServerData}
+          codeTsne={codeTsne}
+          codebook={codebook}
+          svgId="mm_svg"
+          onHover={handleHover}
+        />
       </Box>
+      {/* The hovered bubble's description, beside it and kept on screen */}
+      <Popper
+        open={Boolean(mergedServerData && hovered)}
+        anchorEl={anchorEl}
+        placement="right"
+        modifiers={[
+          { name: 'offset', options: { offset: [0, 12] } },
+          { name: 'flip', options: { fallbackPlacements: ['left', 'top', 'bottom'] } },
+          { name: 'preventOverflow', options: { padding: 16 } },
+        ]}
+        sx={(theme) => ({
+          zIndex: theme.zIndex.tooltip,
+          width: theme.coDesign.mentalModel.tooltip.width,
+          pointerEvents: 'none',
+        })}
+      >
+        {mergedServerData && hovered && (
+          <CodeTooltip
+            codebook={codebook}
+            all_code_participants={mergedServerData}
+            selected_code={hovered.code}
+          />
+        )}
+      </Popper>
     </Box>
   )
 }

@@ -51,8 +51,7 @@ export default function GraphNodeTooltip({ code, handleExpand }: GraphNodeToolti
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
-        flexGrow: 1,
-        height: '100%',
+        maxHeight: 'inherit',
         minHeight: 0,
         pb: 2,
         textAlign: 'left',
@@ -77,7 +76,8 @@ export default function GraphNodeTooltip({ code, handleExpand }: GraphNodeToolti
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          flex: '1 1 0',
+          // The summary scrolls once the card reaches its height limit.
+          flex: '1 1 auto',
           minHeight: 0,
           overflowY: 'auto',
           mb: 2,

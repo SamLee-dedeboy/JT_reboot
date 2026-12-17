@@ -38,7 +38,7 @@ export const howToRead: Record<string, HowToReadContent> = {
       {
         glyph: 'list',
         lead: 'Pick a scenario on the left.',
-        detail: 'Its description opens beside it.',
+        detail: 'Its ideas and values fill the diagram.',
       },
       {
         glyph: 'network',

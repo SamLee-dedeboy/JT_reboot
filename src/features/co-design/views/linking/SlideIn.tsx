@@ -1,5 +1,5 @@
 // Replaces Svelte's `in:slide` (duration 400, cubicOut, axis 'y') used by
-// ScenarioOverview and GraphNodeTooltip. Like Svelte, it measures the element's
+// GraphNodeTooltip. Like Svelte, it measures the element's
 // computed height, vertical padding/margin/border on mount and animates each
 // from 0, with `overflow: hidden; min-height: 0` while running, then hands the
 // element back to its sx styles.
