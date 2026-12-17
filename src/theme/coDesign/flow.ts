@@ -14,19 +14,29 @@ export const flow = {
     size: '2.5rem',
     thickness: 3,
   },
-  // Right-hand "Shared Values and Concerns" panel; widths in px per breakpoint.
+  // "Shared Values and Concerns": a card floating over the flow's top-right
+  // corner (inset in MUI spacing), widths in px per breakpoint.
   controlPanel: {
-    width: { xs: 320, md: 288, lg: 352, xl: 448 },
+    width: { lg: 352, xl: 448 },
+    inset: 2.5,
     outline: `1px solid ${palette.border.default}`,
-    background: palette.translucent[100],
+    background: palette.base[700],
+    shadow: `0 8px 24px ${palette.translucent.cardShadow}`,
     radius: '6px',
+    handle: palette.base[200],
+    // Combination rows scroll past this height.
+    rowsMaxHeight: '40vh',
   },
+  // Space between the five question columns, where the sankey bands run (MUI
+  // spacing multipliers per breakpoint).
+  columnGap: { lg: 10, xl: 12 },
   sectionHeader: {
     background: palette.brand.primaryGreen,
     text: palette.common.black,
     shadow: `0 0 1px ${palette.translucent.blackShadow}`,
-    // Tall enough for the longest question (five lines at 1440px) so every band matches.
-    titleHeight: '9.5rem',
+    // Every band takes the height of the longest question; InterviewFlow measures
+    // it into this custom property.
+    heightVar: '--co-design-question-height',
   },
   columnHeader: {
     text: palette.common.white,
@@ -38,7 +48,8 @@ export const flow = {
     hoverBackground: palette.base[300],
   },
   block: {
-    width: 200,
+    // Blocks fill their column; the gap between columns is `columnGap`.
+    width: '100%',
     background: palette.surfaceStrong,
     text: palette.common.white,
     // "people" after the count; the number itself is `text`.
@@ -81,26 +92,28 @@ export const flow = {
     swatchSize: '1.1rem',
   },
   // Data-only: categorical hues for strategy combinations (sankey bands and
-  // combination rows): the dashboard's original 15 distinct colors plus two from
-  // the same set, since up to 17 combinations show at once. Combinations on
-  // screen get one each, largest group first.
+  // combination rows). Combinations on screen get one each, largest group first.
+  // Slots 1–8 are one muted family (OKLCH L 0.60–0.70, C 0.10–0.12) in an order
+  // checked for color-blind and normal-vision separation of neighbours on the
+  // view surface; slots 9–17 are paler tints of the same hues plus a slate blue,
+  // for the rare selection that shows more than eight groups at once.
   combinationPalette: [
-    '#e6194b',
-    '#f58231',
-    '#ffe119',
-    '#bfef45',
-    '#3cb44b',
-    '#42d4f4',
-    '#4363d8',
-    '#911eb4',
-    '#f032e6',
-    '#fabed4',
-    '#469990',
-    '#dcbeff',
-    '#9a6324',
-    '#aaffc3',
-    '#ffd8b1',
-    '#808000',
-    '#fffac8',
+    '#d2736c',
+    '#33a6a0',
+    '#bf9840',
+    '#916cb9',
+    '#6faa62',
+    '#b4608a',
+    '#428cc7',
+    '#bd7138',
+    '#c8b3e3',
+    '#92bde2',
+    '#e8ada7',
+    '#dbc18c',
+    '#dfa3bf',
+    '#8cccc7',
+    '#e1ae8d',
+    '#abd1a3',
+    '#556892',
   ],
 } as const

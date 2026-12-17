@@ -201,17 +201,16 @@ export default function Combinations() {
           })}
         </Box>
         <Box
-          sx={{
+          sx={(theme) => ({
             display: 'flex',
-            height: 4,
-            flexGrow: 1,
+            maxHeight: theme.coDesign.flow.controlPanel.rowsMaxHeight,
             flexDirection: 'column',
             rowGap: 1,
             overflow: 'auto',
             pl: 1,
             pr: 23,
             scrollbarGutter: 'stable',
-          }}
+          })}
         >
           {sorted_combinations.map((combination, index) => {
             const combination_titles = combination_content[combination].map((b) => b.title)

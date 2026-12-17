@@ -18,7 +18,12 @@ export const sunburst = {
     radius: panelRadius,
   },
   // Descriptive text card beside each gallery row.
+  // Widest a chart grows in the Comparing view, so a two-chart row's wheels stay
+  // the size of a three-chart row's.
+  chartMaxWidth: '34rem',
   textPanel: {
+    // Readable line length for the row copy above its charts.
+    maxWidth: '56rem',
     background: palette.translucent[100],
     border: `1px solid ${palette.border.subtle}`,
     radius: panelRadius,

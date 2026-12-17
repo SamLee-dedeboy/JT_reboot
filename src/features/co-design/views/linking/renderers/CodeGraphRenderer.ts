@@ -53,13 +53,18 @@ export type CodeGraphTokens = {
 
 // Zoom the graph opens at (and returns to on reset).
 const DEFAULT_ZOOM = 0.6
+// Outline around a label that runs past its bubble, as a share of its font size.
+const LABEL_HALO = 0.35
+// Widest the center "SALINITY" label runs, as a share of its circle's diameter.
+const CENTER_LABEL_FILL = 0.8
 
 export class CodeGraphRenderer {
   svgElement: SVGSVGElement
   tokens: CodeGraphTokens
   width: number = 600
   height: number = 600
-  dispatchHover: (node: GraphNode | null) => void = () => {}
+  // `anchor` is the hovered bubble's box on screen, for placing its tooltip.
+  dispatchHover: (node: GraphNode | null, anchor?: DOMRect) => void = () => {}
   onZoomChange: (scale: number) => void = () => {}
   private allNodes: GraphNode[] = []
   private allLinks: GraphLink[] = []
@@ -73,7 +78,7 @@ export class CodeGraphRenderer {
   constructor(
     svgElement: SVGSVGElement,
     tokens: CodeGraphTokens,
-    dispatchHover: (node: GraphNode | null) => void,
+    dispatchHover: (node: GraphNode | null, anchor?: DOMRect) => void,
   ) {
     this.svgElement = svgElement
     this.tokens = tokens
@@ -92,18 +97,28 @@ export class CodeGraphRenderer {
     return fit * DEFAULT_ZOOM
   }
 
-  // A label shows only while its fitted size reads at least the smallest label
-  // size on screen, so zooming in brings back the small bubbles' names.
+  // Every label reads at least the smallest label size on screen. One whose
+  // fitted size would be smaller is set at that size instead, outlined in its
+  // bubble's colour so the part past the bubble's edge stays legible. Only when
+  // the bubble itself is smaller than that text (far zoomed out) is it hidden.
   private showLabelsThatFit(k: number) {
     const { width, height } = this.svgElement.getBoundingClientRect()
     const fit = width && height ? Math.min(width / this.width, height / this.height) : 1
     const minSize = this.tokens.labelMinSize
+    const floor = minSize / (k * fit)
     this.svg()
       .select('.label-group')
       .selectAll<SVGTextElement, GraphNode>('text')
-      .attr('display', function () {
-        const size = parseFloat(this.getAttribute('font-size') ?? '') || 0
-        return size * k * fit + 0.01 < minSize ? 'none' : null
+      .each(function (d) {
+        const label = d3.select(this)
+        const fitted = parseFloat(this.dataset.fitSize ?? '') || floor
+        const enlarged = fitted < floor
+        const size = enlarged ? floor : fitted
+        label
+          .attr('display', d.radius * k * fit < minSize / 2 ? 'none' : null)
+          .attr('font-size', size + 'px')
+          .style('stroke', () => (enlarged ? d.color : null))
+          .style('stroke-width', () => (enlarged ? size * LABEL_HALO + 'px' : null))
       })
   }
 
@@ -122,6 +137,8 @@ export class CodeGraphRenderer {
       .scaleExtent([0.1, 4])
       .on('zoom', (event) => {
         zoomGroup.attr('transform', event.transform.toString())
+        // A pan or zoom moves the bubbles out from under their tooltip.
+        if (event.sourceEvent) this.dispatchHover(null)
         this.onZoomChange(event.transform.k)
         this.showLabelsThatFit(event.transform.k)
       })
@@ -512,6 +529,16 @@ export class CodeGraphRenderer {
       .attr('fill', tokens.centerText)
       .attr('pointer-events', 'none')
       .text('SALINITY')
+      // Shrink the label to sit fully inside its circle.
+      .each(function () {
+        const label = this as SVGTextElement
+        const room = 2 * centerR * CENTER_LABEL_FILL
+        const width = label.getComputedTextLength()
+        if (width > room) {
+          const size = parseFloat(label.style.fontSize) || 0
+          label.style.fontSize = (size * room) / width + 'px'
+        }
+      })
 
     const arrows = centerGroup
       .selectAll<SVGLineElement, GraphNode>('line.center-arrow')
@@ -581,12 +608,16 @@ export class CodeGraphRenderer {
               d3.select(event.currentTarget as SVGCircleElement)
                 .attr('stroke', tokens.nodeHoverStroke)
                 .attr('stroke-width', 3)
-              this.dispatchHover(d)
+              this.dispatchHover(
+                d,
+                (event.currentTarget as SVGCircleElement).getBoundingClientRect(),
+              )
             })
             .on('mouseleave', (event) => {
               d3.select(event.currentTarget as SVGCircleElement)
                 .attr('stroke', tokens.nodeStroke)
                 .attr('stroke-width', 1.5)
+              this.dispatchHover(null)
             }),
         (update) => update.attr('cx', (d) => (d.x = d.x!)).attr('cy', (d) => (d.y = d.y!)),
       )
@@ -611,6 +642,8 @@ export class CodeGraphRenderer {
       .attr('dy', '.35em')
       .style('pointer-events', 'none')
       .style('fill', (d) => tokens.labelColorOn(d.color))
+      .style('paint-order', 'stroke')
+      .style('stroke-linejoin', 'round')
       .call(wrap)
     this.showLabelsThatFit(d3.zoomTransform(svg.node()!).k)
 
@@ -618,6 +651,7 @@ export class CodeGraphRenderer {
     const drag = d3
       .drag<SVGCircleElement, GraphNode>()
       .on('start', (event, d) => {
+        this.dispatchHover(null)
         if (!event.active) simulation.alphaTarget(0.3).restart()
         d.fx = d.x
         d.fy = d.y
@@ -712,9 +746,8 @@ function wrap(text: d3.Selection<SVGTextElement, GraphNode, d3.BaseType, unknown
     }
     // Post-fit: if any single line (e.g. an unsplittable long word) or
     // the total stack height still overflows the circle, shrink the
-    // font-size uniformly to make it fit. A label that ends up below the
-    // smallest label size on screen is hidden by showLabelsThatFit until the
-    // graph is zoomed in far enough (the bubble's tooltip still names it).
+    // font-size uniformly to make it fit. showLabelsThatFit raises a label that
+    // ends up below the smallest label size on screen back to that size.
     const currentSize = parseFloat(textSel.attr('font-size')) || 10
     let maxLen = 0
     textSel.selectAll<SVGTSpanElement, unknown>('tspan').each(function () {
@@ -726,5 +759,8 @@ function wrap(text: d3.Selection<SVGTextElement, GraphNode, d3.BaseType, unknown
     const heightRatio = stackHeight > availableHeight ? availableHeight / stackHeight : 1
     const shrink = Math.min(widthRatio, heightRatio)
     if (shrink < 1) textSel.attr('font-size', currentSize * shrink + 'px')
+    // The size that fits the bubble; showLabelsThatFit never draws it smaller
+    // than the smallest readable size.
+    ;(this as SVGTextElement).dataset.fitSize = String(currentSize * Math.min(1, shrink))
   })
 }

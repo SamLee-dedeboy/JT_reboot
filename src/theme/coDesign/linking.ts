@@ -21,13 +21,13 @@ export const linking = {
     width: '9rem',
     minHeight: '4rem',
   },
-  // Frame around the scenario description and the code detail panel.
-  descriptions: {
-    border: `1px solid ${palette.border.default}`,
+  // The hovered bubble's details, floating beside it; its summary scrolls past
+  // `maxHeight`.
+  tooltip: {
+    width: '26rem',
+    maxHeight: '60vh',
     radius: panelRadius,
-    minWidth: '18rem',
-    // Scenario name + narrative card.
-    card: palette.surface,
+    shadow: `0 8px 24px ${palette.translucent.cardShadow}`,
   },
   // Graph panel and the controls layered over it.
   graph: {

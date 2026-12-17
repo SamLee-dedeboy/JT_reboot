@@ -1,5 +1,6 @@
 // Ported from JT_dashboard/src/lib/MentalModel/AllMMs.svelte. The bindable
-// `selected_code` / `tooltip_y` props are lifted to the parent via `onHover`.
+// `selected_code` / `tooltip_y` props are lifted to the parent via `onHover`,
+// which gets the hovered bubble's box instead of its y.
 import { Box } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useEffect, useMemo, useRef } from 'react'
@@ -13,7 +14,7 @@ type AllMMsProps = {
   codeTsne: Record<string, number>
   svgId: string
   serverData: Record<string, string[]> | undefined
-  onHover: (selectedCode: string | undefined, tooltipY: number | undefined) => void
+  onHover: (selectedCode: string | undefined, anchor: DOMRect | undefined) => void
 }
 
 export default function AllMMs({ codebook, codeTsne, svgId, serverData, onHover }: AllMMsProps) {
@@ -60,8 +61,8 @@ export default function AllMMs({ codebook, codeTsne, svgId, serverData, onHover 
   )
 
   useEffect(() => {
-    const handleHover: HoverHandler = (node, clientY) => {
-      onHoverRef.current(node ? node[0] : undefined, node ? clientY : undefined)
+    const handleHover: HoverHandler = (node, anchor) => {
+      onHoverRef.current(node ? node[0] : undefined, node ? anchor : undefined)
     }
     const renderer = new MentalModelRenderer(svgId, handleHover, tokens)
     renderer.init()

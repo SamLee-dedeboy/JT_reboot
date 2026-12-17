@@ -8,11 +8,7 @@ import type { tSectionMetadata } from '../../types'
 
 // The green band over each column: the question, in the same type style for
 // every column.
-export default function SectionHeader({
-  section,
-}: {
-  section: tSectionMetadata
-}) {
+export default function SectionHeader({ section }: { section: tSectionMetadata }) {
   return (
     <Box
       sx={(theme) => ({
@@ -22,9 +18,9 @@ export default function SectionHeader({
         justifyContent: 'flex-start',
         width: '100%',
         flexShrink: 0,
-        height: theme.coDesign.flow.sectionHeader.titleHeight,
-        px: 2.5,
-        py: 2,
+        minHeight: `var(${theme.coDesign.flow.sectionHeader.heightVar})`,
+        px: 1.5,
+        py: 1.25,
         textAlign: 'left',
         userSelect: 'none',
         pointerEvents: 'auto',
@@ -33,7 +29,7 @@ export default function SectionHeader({
         boxShadow: theme.coDesign.flow.sectionHeader.shadow,
       })}
     >
-      <Typography variant="tableValueStrong" component="h2" sx={{ color: 'inherit' }}>
+      <Typography variant="chipLabel" component="h2" data-flow-question sx={{ color: 'inherit' }}>
         {section.title}
       </Typography>
     </Box>

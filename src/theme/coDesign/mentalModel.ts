@@ -32,9 +32,9 @@ export const mentalModel = {
     opacity: 0.1,
   },
   legendRadius: '4px',
+  // The description that floats beside the hovered bubble.
   tooltip: {
-    // Ease time (ms) as the tooltip follows the hovered bubble.
-    moveDuration: 200,
+    width: '24rem',
     radius: '6px',
     shadow: `0 8px 24px ${palette.translucent.cardShadow}`,
   },

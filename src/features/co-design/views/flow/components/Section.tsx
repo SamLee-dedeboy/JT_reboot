@@ -40,7 +40,6 @@ export default function Section({ section, block_aggregator }: Props) {
           flexGrow: 1,
           flexDirection: 'column',
           justifyContent: 'center',
-          alignItems: 'center',
         }}
       >
         <SectionHeader section={section} />

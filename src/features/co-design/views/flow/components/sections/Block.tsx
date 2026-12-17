@@ -149,7 +149,9 @@ export default function Block({
           overflow: 'hidden',
           flexDirection: 'column',
           alignItems: 'flex-start',
-          justifyContent: 'flex-start',
+          // Centred in the block; `safe` falls back to the top when the text is
+          // taller than the block, so the label is never clipped from above.
+          justifyContent: 'safe center',
           gap: 0.25,
           px: 1.25,
           py: 1,

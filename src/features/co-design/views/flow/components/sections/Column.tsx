@@ -68,7 +68,7 @@ export default function Column({
       sx={{
         display: 'flex',
         height: '100%',
-        width: 'fit-content',
+        width: '100%',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'flex-start',
@@ -84,7 +84,7 @@ export default function Column({
           alignItems: 'center',
           justifyContent: 'space-around',
           rowGap: 1,
-          px: 0.5,
+          width: '100%',
         }}
       >
         {sorted_blocks.map((block) => (

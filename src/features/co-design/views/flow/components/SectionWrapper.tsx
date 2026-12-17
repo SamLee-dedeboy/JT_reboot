@@ -65,7 +65,9 @@ export default function SectionWrapper({
     // in:fly|global={{ x: 40, duration: 500 }}
     <SectionContainer
       style={{
-        width: `${(100 * section.columns.length) / total_columns}%`,
+        // Columns share the width left after the gaps, by how many each section has.
+        flex: `${section.columns.length / total_columns} 1 0`,
+        minWidth: 0,
         zIndex: 10 * (total_sections - index),
       }}
       initial={{ x: 40, opacity: 0 }}

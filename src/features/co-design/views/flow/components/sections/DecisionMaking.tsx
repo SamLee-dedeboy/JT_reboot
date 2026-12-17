@@ -15,7 +15,14 @@ export default function DecisionMaking({ section, block_aggregator }: Props) {
   return (
     <SectionContent>
       <Box
-        sx={{ display: 'flex', height: '100%', justifyContent: 'center', columnGap: 2, py: 0.5 }}
+        sx={{
+          display: 'flex',
+          width: '100%',
+          height: '100%',
+          justifyContent: 'center',
+          columnGap: 2,
+          py: 0.5,
+        }}
       >
         {section.columns.map((column) => (
           <Column

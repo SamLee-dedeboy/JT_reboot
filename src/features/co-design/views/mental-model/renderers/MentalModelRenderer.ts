@@ -17,7 +17,8 @@ export type MMNode = [string, number] &
     is_bottom?: boolean
   }
 
-export type HoverHandler = (node: [string, number] | null, clientY?: number) => void
+// `anchor` is the hovered bubble's box on screen, for placing its tooltip.
+export type HoverHandler = (node: [string, number] | null, anchor?: DOMRect) => void
 
 // Theme values the renderer paints with; see theme.coDesign.mentalModel.
 export type MentalModelRendererTokens = {
@@ -115,7 +116,7 @@ export class MentalModelRenderer {
       .attr('stroke-width', 1.5)
       .attr('cx', this.width / 2)
       .attr('cy', this.height * center)
-      .attr('r', 55)
+      .attr('r', CENTER_R)
     svg
       .append('text')
       .attr('class', 'bubble_label')
@@ -129,6 +130,12 @@ export class MentalModelRenderer {
       .attr('pointer-events', 'none')
       .attr('fill', this.textOn(t.centerFill))
       .text('SALINITY')
+      // Shrink the label to sit fully inside its circle.
+      .each(function () {
+        const room = 2 * CENTER_R * CENTER_LABEL_FILL
+        const width = this.getComputedTextLength()
+        if (width > room) d3.select(this).attr('font-size', (t.centerFontSize * room) / width)
+      })
   }
 
   update(
@@ -171,8 +178,7 @@ export class MentalModelRenderer {
             .on('mouseover', (event: MouseEvent, d) => {
               const target = event.currentTarget as SVGCircleElement
               d3.select(target).style('stroke', t.hoverStroke).style('stroke-width', '3px')
-              const rect = target.getBoundingClientRect()
-              this.dispatchHover(d, rect.top + rect.height / 2)
+              this.dispatchHover(d, target.getBoundingClientRect())
             })
             .on('mouseout', (event: MouseEvent) => {
               d3.select(event.currentTarget as SVGCircleElement)
@@ -192,7 +198,7 @@ export class MentalModelRenderer {
                 .transition()
                 .duration(300)
                 .delay(300)
-                .attr('r', (d) => (d.r = d[0] === 'Salinity' ? 55 : radiusScale(d[1]))),
+                .attr('r', (d) => (d.r = d[0] === 'Salinity' ? CENTER_R : radiusScale(d[1]))),
             ),
         (update) =>
           update
@@ -210,7 +216,7 @@ export class MentalModelRenderer {
                     (d.y =
                       classification_force_position_y[node_types[d[0]]] || this.height * center),
                 )
-                .attr('r', (d) => (d.r = d[0] === 'Salinity' ? 55 : radiusScale(d[1]))),
+                .attr('r', (d) => (d.r = d[0] === 'Salinity' ? CENTER_R : radiusScale(d[1]))),
             ),
         (exit) => exit.call((sel) => sel.transition().duration(300).attr('r', 0).remove()),
       )
@@ -227,7 +233,7 @@ export class MentalModelRenderer {
       .attr('font-family', t.labelFontFamily)
       .attr('font-weight', t.labelFontWeight)
       .attr('font-size', (d) => {
-        const r = d[0] === 'Salinity' ? 55 : radiusScale(d[1])
+        const r = d[0] === 'Salinity' ? CENTER_R : radiusScale(d[1])
         return Math.max(t.labelMinSize, Math.min(t.labelMaxSize, r * 0.25)) + 'px'
       })
       .attr('fill', (d) =>
@@ -236,13 +242,18 @@ export class MentalModelRenderer {
         ),
       )
       .attr('pointer-events', 'none')
+      .style('paint-order', 'stroke')
+      .style('stroke-linejoin', 'round')
       .text((d) => d[0])
       .each(function (d) {
-        // A bubble too small to hold its name at the smallest label size keeps
-        // no label; its tooltip still names it.
+        // A name too long for its bubble at the smallest label size keeps that
+        // size and whole words, outlined in the bubble's colour so the part
+        // past the bubble's edge stays legible.
         const fits = wrap(d3.select(this), d.r!)
-        d3.select(this).attr('display', fits ? null : 'none')
-        if (!fits) return
+        const fontSize = parseFloat(d3.select(this).attr('font-size')) || 0
+        d3.select(this)
+          .style('stroke', () => (fits ? null : colorForNode(node_types[d[0]], t.nodeColors)))
+          .style('stroke-width', () => (fits ? null : fontSize * LABEL_HALO + 'px'))
         const line_num = d3.select(this).selectAll('tspan').nodes().length
         d3.select(this)
           .append('tspan')
@@ -398,8 +409,16 @@ function clip(x: number, range: [number, number]) {
   return Math.max(Math.min(x, range[1]), range[0])
 }
 
+// Outline around a label that runs past its bubble, as a share of its font size.
+const LABEL_HALO = 0.35
+// The center Salinity bubble's radius, and the widest its label runs, as a
+// share of the bubble's diameter.
+const CENTER_R = 55
+const CENTER_LABEL_FILL = 0.8
+
 // Wraps the label inside its circle. Returns false when the name does not fit
-// whole (it would need a word broken or lines dropped).
+// whole (it would need a word broken or lines dropped); it is then laid out in
+// whole words on lines as wide as its longest word, running past the circle.
 function wrap(text: d3.Selection<SVGTextElement, MMNode, null, undefined>, radius: number) {
   let fits = true
   text.each(function (d) {
@@ -486,11 +505,25 @@ function wrap(text: d3.Selection<SVGTextElement, MMNode, null, undefined>, radiu
     for (let n = 1; n <= maxLines && !lines; n++) {
       lines = tryLayout(n)
     }
-    // Fallback: take whatever fits in maxLines, dropping any leftover
-    if (!lines) {
-      fits = false
-      lines = tryLayout(maxLines) || [fullText]
+    if (!lines) fits = false
+    // Doesn't fit: never break a word or drop one. Lines run as wide as the
+    // circle or its longest word, whichever is wider.
+    if (!fits) {
+      const lineWidth = Math.max(chordWidth(0), ...words.map(measure))
+      lines = []
+      let line = ''
+      for (const word of words) {
+        const trial = line ? line + ' ' + word : word
+        if (line && measure(trial) > lineWidth) {
+          lines.push(line)
+          line = word
+        } else {
+          line = trial
+        }
+      }
+      if (line) lines.push(line)
     }
+    if (!lines) lines = [fullText]
 
     measureTspan.remove()
     node.text(null)

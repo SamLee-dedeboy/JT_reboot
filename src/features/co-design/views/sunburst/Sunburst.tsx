@@ -2,7 +2,7 @@
 // ported from JT_dashboard/src/lib/Sunburst/Sunburst.svelte.
 import { Box, Stack, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import * as d3 from 'd3'
 import { getSunburstData } from '../../api'
@@ -12,17 +12,83 @@ import SunburstChart from './SunburstChart'
 import { buildGlobalColorMap, generateTitle, sortTopLevelAlphabetically } from './sunburstData'
 import type { SunburstData, SunburstDataWithTitle } from './sunburstData'
 
-// Display order; files not listed here are left out of the gallery.
-const desiredOrder = [
-  'sunburst_age_18_35.json',
-  'sunburst_age_36_64.json',
-  'sunburst_age_65_plus.json',
-  'sunburst_years_0_10_experience.json',
-  'sunburst_years_11_30_experience.json',
-  'sunburst_years_31_plus_experience.json',
-  'sunburst_team.json',
-  'sunburst_interviewees.json',
+// One row per comparison: its heading, its charts left to right, and its copy
+// (given the charts' titles, each underlined). Files not listed here are left
+// out of the gallery.
+type ComparisonRow = {
+  key: string
+  title: string
+  files: string[]
+  copy: (titles: ReactNode) => ReactNode
+}
+
+const comparisonRows: ComparisonRow[] = [
+  {
+    key: 'age',
+    title: 'Age Group',
+    files: ['sunburst_age_18_35.json', 'sunburst_age_36_64.json', 'sunburst_age_65_plus.json'],
+    copy: (titles) => (
+      <>
+        Compare mental model themes between {titles}. Participants aged 18-35 had on average less
+        subthemes than the 36-64 age group and 65 years and older group.{' '}
+        <Underline>
+          This suggests that mental models become more detailed or developed with increasing
+          age.{' '}
+        </Underline>
+        The most mentioned theme in the mental models is human impacts.
+      </>
+    ),
+  },
+  {
+    key: 'engagement',
+    title: 'Experience of Engagement',
+    files: [
+      'sunburst_years_0_10_experience.json',
+      'sunburst_years_11_30_experience.json',
+      'sunburst_years_31_plus_experience.json',
+    ],
+    copy: (titles) => (
+      <>
+        Here you can see how years of engagement in the Delta can affect mental model composition.{' '}
+        {titles} influence themes people focus on.{' '}
+        <Underline>
+          This suggests that as engagement in the delta increases, individuals learn more about the
+          system and their conceptualizations of salinity become deeper and broader as well.
+        </Underline>
+      </>
+    ),
+  },
+  {
+    key: 'team',
+    title: 'Team vs Interviewee',
+    files: ['sunburst_team.json', 'sunburst_interviewees.json'],
+    copy: () => (
+      <>
+        On average team members had 12 subthemes in their mental models, in comparison interviewees
+        had 20 subthemes on average. The top drivers of salinity in the delta for both groups were
+        flow and policy and regulation. In contrast, climate change appears as the most identified
+        theme in only the team mental models.{' '}
+        <Underline>
+          This suggests that interviewees’ mental models had greater breadth than research team
+          members. While interviewees focused more on human impact influences, researchers focused
+          more on climate change and physical infrastructure influences.
+        </Underline>
+      </>
+    ),
+  },
 ]
+
+const galleryFiles = comparisonRows.flatMap((row) => row.files)
+
+// "A, B and C", each title underlined.
+function titleList(titles: string[]): ReactNode {
+  return titles.map((title, i) => (
+    <Fragment key={title}>
+      {i === 0 ? '' : i === titles.length - 1 ? ' and ' : ', '}
+      <Underline>{title}</Underline>
+    </Fragment>
+  ))
+}
 
 function filterToTop5(data: SunburstData): SunburstData {
   if (!data.children || data.children.length <= 5) {
@@ -54,8 +120,8 @@ async function loadData(): Promise<SunburstDataWithTitle[]> {
     filename,
   }))
 
-  // Sort according to the desired order and only include files in desiredOrder
-  return desiredOrder
+  // Keep only the gallery's files, in row order
+  return galleryFiles
     .map((orderedFilename) =>
       unsortedDatasets.find((dataset) => dataset.filename === orderedFilename),
     )
@@ -75,18 +141,6 @@ function Underline({ children }: { children: ReactNode }) {
     >
       {children}
     </Box>
-  )
-}
-
-// Heading + copy for one comparison row.
-function RowText({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <>
-      <Typography variant="h4" component="h2" sx={{ mb: 1 }}>
-        {title}
-      </Typography>
-      {children}
-    </>
   )
 }
 
@@ -136,15 +190,13 @@ export default function Sunburst() {
     return enableDragToScroll(scrollRef.current)
   }, [loaded])
 
-  const rows = Array.from({ length: Math.ceil(processedDatasets.length / 2) }, (_, i) =>
-    processedDatasets.slice(i * 2, i * 2 + 2),
-  )
-
-  const copy = (children: ReactNode) => (
-    <Typography variant="cardBody" component="p">
-      {children}
-    </Typography>
-  )
+  // Each comparison row with the charts that loaded for it.
+  const rows = comparisonRows.map((row) => ({
+    ...row,
+    charts: row.files
+      .map((file) => processedDatasets.find((item) => item.filename === file))
+      .filter((item) => item !== undefined),
+  }))
 
   return (
     <Box
@@ -184,98 +236,60 @@ export default function Sunburst() {
           <SliderToggle checked={isTop5Mode} onChange={setIsTop5Mode} label="Show top 5 only" />
         </Stack>
 
-        {/* Gallery */}
+        {/* Gallery: one panel per comparison, its copy above its charts */}
         <Stack sx={{ gap: 4, mb: 4, mt: 3 }}>
-          {rows.map((rowData, rowIndex) => (
-            <Stack key={rowIndex} sx={{ gap: 2 }}>
-              {/* Row: descriptive text, then two sunbursts */}
-              <Stack
-                direction="row"
+          {rows.map((row) => (
+            <Stack
+              key={row.key}
+              sx={(theme) => ({
+                gap: 2,
+                p: 2,
+                bgcolor: theme.coDesign.sunburst.row.background,
+                border: theme.coDesign.sunburst.row.border,
+                borderRadius: theme.coDesign.sunburst.row.radius,
+              })}
+            >
+              <Box
                 sx={(theme) => ({
-                  justifyContent: 'center',
-                  gap: 4,
-                  bgcolor: theme.coDesign.sunburst.row.background,
-                  border: theme.coDesign.sunburst.row.border,
-                  borderRadius: theme.coDesign.sunburst.row.radius,
+                  maxWidth: theme.coDesign.sunburst.textPanel.maxWidth,
+                  p: 2,
+                  textAlign: 'left',
+                  color: theme.coDesign.sunburst.textPanel.text,
+                  bgcolor: theme.coDesign.sunburst.textPanel.background,
+                  border: theme.coDesign.sunburst.textPanel.border,
+                  borderRadius: theme.coDesign.sunburst.textPanel.radius,
+                  boxShadow: theme.coDesign.sunburst.textPanel.shadow,
                 })}
               >
-                <Stack sx={{ flex: 1, maxWidth: '56rem', mx: 'auto', gap: 2 }}>
+                <Typography
+                  variant="h4"
+                  component="h2"
+                  sx={(theme) => ({ mb: 1, color: theme.coDesign.sunburst.text })}
+                >
+                  {row.title}
+                </Typography>
+                <Typography variant="cardBody" component="p">
+                  {row.copy(titleList(row.charts.map((item) => item.title)))}
+                </Typography>
+              </Box>
+              {/* The row's charts side by side, sharing its width */}
+              <Stack direction="row" sx={{ justifyContent: 'center', gap: 4 }}>
+                {row.charts.map((item, index) => (
                   <Box
+                    key={item.filename}
                     sx={(theme) => ({
-                      p: 2,
-                      ml: 1.5,
-                      mt: 1.5,
-                      textAlign: 'left',
-                      color: theme.coDesign.sunburst.textPanel.text,
-                      bgcolor: theme.coDesign.sunburst.textPanel.background,
-                      border: theme.coDesign.sunburst.textPanel.border,
-                      borderRadius: theme.coDesign.sunburst.textPanel.radius,
-                      boxShadow: theme.coDesign.sunburst.textPanel.shadow,
-                      '& h2': { color: theme.coDesign.sunburst.text },
+                      position: 'relative',
+                      flex: '1 1 0',
+                      minWidth: 0,
+                      maxWidth: theme.coDesign.sunburst.chartMaxWidth,
                     })}
                   >
-                    {rowIndex === 0 ? (
-                      <RowText title="Age Group">
-                        {copy(
-                          <>
-                            Compare mental model themes between{' '}
-                            <Underline>{rowData[0]?.title || ''}</Underline> and{' '}
-                            <Underline>{rowData[1]?.title || ''}</Underline>. Participants aged
-                            18-35 had on average less subthemes than the 36-64 age group and 65
-                            years and older group.{' '}
-                            <Underline>
-                              This suggests that mental models become more detailed or developed
-                              with increasing age.{' '}
-                            </Underline>
-                            The most mentioned theme in the mental models is human impacts.
-                          </>,
-                        )}
-                      </RowText>
-                    ) : rowIndex === 1 ? (
-                      <RowText title="Experience of Engagement">
-                        {copy(
-                          <>
-                            Here you can see how years of engagement in the Delta can affect mental
-                            model composition. <Underline>{rowData[0]?.title || ''}</Underline>{' '}
-                            versus <Underline>{rowData[1]?.title || ''}</Underline> influence themes
-                            people focus on.{' '}
-                            <Underline>
-                              This suggests that as engagement in the delta increases, individuals
-                              learn more about the system and their conceptualizations of salinity
-                              become deeper and broader as well.
-                            </Underline>
-                          </>,
-                        )}
-                      </RowText>
-                    ) : rowIndex === 2 ? (
-                      <RowText title="Team vs Interviewee">
-                        {copy(
-                          <>
-                            On average team members had 12 subthemes in their mental models, in
-                            comparison interviewees had 20 subthemes on average. The top drivers of
-                            salinity in the delta for both groups were flow and policy and
-                            regulation. In contrast, climate change appears as the most identified
-                            theme in only the team mental models.
-                          </>,
-                        )}
-                        <Typography variant="cardBody" component="span">
-                          <Underline>
-                            This suggests that interviewees’ mental models had greater breadth than
-                            research team members. While interviewees focused more on human impact
-                            influences, researchers focused more on climate change and physical
-                            infrastructure influences.
-                          </Underline>
-                        </Typography>
-                      </RowText>
-                    ) : null}
-                  </Box>
-                </Stack>
-                {rowData.map((item, index) => (
-                  <Box key={index} sx={{ position: 'relative', minWidth: '30rem' }}>
                     <SunburstChart
                       data={item.data}
                       title={item.title}
-                      index={rowIndex * 2 + index}
+                      index={index}
+                      // The tooltip opens toward the row's middle.
+                      tooltipSide={index === row.charts.length - 1 ? 'left' : 'right'}
                       colorPalette={colorPalette}
                       globalColorMap={globalColorMap}
                     />
